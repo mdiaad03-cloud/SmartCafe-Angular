@@ -1,8 +1,8 @@
 import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { Router } from '@angular/router';
-import { CafeService } from '../service/cafe.service';
-import { CartService } from '../service/cart.service';
-import { CafeTable } from '../models/cafe-table.model';
+import { CafeService } from '../../service/cafe.service';
+import { CartService } from '../../service/cart.service';
+import { CafeTable } from '../../models/cafe-table.model';
 
 @Component({
   selector: 'app-scanner',

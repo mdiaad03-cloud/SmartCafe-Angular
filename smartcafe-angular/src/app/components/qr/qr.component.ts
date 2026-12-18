@@ -1,8 +1,8 @@
 import { Component, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
-import { CafeService } from '../service/cafe.service';
-import { AuthService } from '../service/auth.service';
-import { CafeTable } from '../models/cafe-table.model';
+import { CafeService } from '../../service/cafe.service';
+import { AuthService } from '../../service/auth.service';
+import { CafeTable } from '../../models/cafe-table.model';
 
 @Component({
   selector: 'app-qr',

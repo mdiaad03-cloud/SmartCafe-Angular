@@ -288,14 +288,15 @@ SmartCafe-Angular/
     ├── package.json
     ├── proxy.conf.js                       # /api → backend (BACKEND_URL override)
     └── src/app/
-        ├── navbar/                         # Top navigation bar
-        ├── scanner/                        # QR scanner (camera / image upload via jsQR)
-        ├── product-card/                   # Drink card component (@Input drink, @Output add)
-        ├── menu/                           # Menu, filters, search and shared table cart
-        ├── order/                          # Order tracking
-        ├── login/                          # Admin login
-        ├── dashboard/                      # Admin orders, tables, end-session controls
-        ├── qr/                             # Table creation and printable QR codes
+        ├── components/                     # All components (one folder each)
+        │   ├── navbar/                     # Top navigation bar
+        │   ├── scanner/                    # QR scanner (camera / image upload via jsQR)
+        │   ├── product-card/               # Drink card component (@Input drink, @Output add)
+        │   ├── menu/                       # Menu, filters, search and shared table cart
+        │   ├── order/                      # Order tracking
+        │   ├── login/                      # Admin login
+        │   ├── dashboard/                  # Admin orders, tables, end-session controls
+        │   └── qr/                         # Table creation and printable QR codes
         ├── models/                         # 7 *.model.ts interfaces
         ├── service/                        # cafe.service (all API calls as Observables), auth.service, cart.service (shared cart state)
         └── interceptors/                   # auth.interceptor.ts (adds the Bearer token)

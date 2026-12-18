@@ -1,5 +1,5 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
-import { MenuItem } from '../models/menu-item.model';
+import { MenuItem } from '../../models/menu-item.model';
 
 // أسماء مشروبات صورها بإسم تاني
 // Photos in assets/drinks that have a different name than the drink

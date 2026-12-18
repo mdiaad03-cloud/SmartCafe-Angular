@@ -1,8 +1,8 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { CafeService } from '../service/cafe.service';
-import { Order } from '../models/order.model';
-import { OrderItem } from '../models/order-item.model';
+import { CafeService } from '../../service/cafe.service';
+import { Order } from '../../models/order.model';
+import { OrderItem } from '../../models/order-item.model';
 
 @Component({
   selector: 'app-order',

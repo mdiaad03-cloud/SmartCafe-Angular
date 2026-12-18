@@ -1,11 +1,11 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
-import { CafeService } from '../service/cafe.service';
-import { AuthService } from '../service/auth.service';
-import { Order } from '../models/order.model';
-import { OrderItem } from '../models/order-item.model';
-import { CafeTable } from '../models/cafe-table.model';
+import { CafeService } from '../../service/cafe.service';
+import { AuthService } from '../../service/auth.service';
+import { Order } from '../../models/order.model';
+import { OrderItem } from '../../models/order-item.model';
+import { CafeTable } from '../../models/cafe-table.model';
 
 @Component({
   selector: 'app-dashboard',

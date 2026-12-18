@@ -1,11 +1,11 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Observable, Subscription, forkJoin } from 'rxjs';
-import { CafeService } from '../service/cafe.service';
-import { CartService } from '../service/cart.service';
-import { Category } from '../models/category.model';
-import { MenuItem } from '../models/menu-item.model';
-import { CartItem } from '../models/cart-item.model';
+import { CafeService } from '../../service/cafe.service';
+import { CartService } from '../../service/cart.service';
+import { Category } from '../../models/category.model';
+import { MenuItem } from '../../models/menu-item.model';
+import { CartItem } from '../../models/cart-item.model';
 
 @Component({
   selector: 'app-menu',
