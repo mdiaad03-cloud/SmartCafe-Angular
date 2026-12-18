@@ -1,4 +1,6 @@
 package com.smartcafe.smartcafe.service;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import java.util.*;
 import com.smartcafe.smartcafe.model.MenuItem;
@@ -15,6 +17,10 @@ public class MenuItemServiceImpl implements  MenuItemService{
     @Override 
     public List<MenuItem> getAllMenuitem (){
         return menuItemRepository.findAll();
+    }
+    @Override
+    public Page<MenuItem> getItemsAfterId(Integer lastId, int page, int size) {
+        return menuItemRepository.findByIdGreaterThanOrderByIdAsc(lastId, PageRequest.of(page, size));
     }
     @Override 
     public List<MenuItem>getMenuItemsByCategoryid(Integer categoryid){

@@ -327,6 +327,18 @@ app-product-card {
   min-height: 40px;
 }
 
+.pager {
+  justify-content: center;
+  margin-top: 24px;
+  gap: 8px;
+}
+
+.pager button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 8px 14px;
+}
+
 /* Product card */
 .picture {
   position: relative;

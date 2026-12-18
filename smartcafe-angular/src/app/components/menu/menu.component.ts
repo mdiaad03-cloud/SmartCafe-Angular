@@ -23,6 +23,10 @@ export class MenuComponent implements OnInit, OnDestroy {
   lastOrder: string | null = localStorage.getItem('smartcafe_order');
   timer: number = 0;
   routeChange?: Subscription;
+  pageSize: number = 6;
+  lastId: number = 0;
+  prevIds: number[] = [];
+  hasMore: boolean = false;
 
   constructor(
     public cart: CartService,
@@ -53,11 +57,14 @@ export class MenuComponent implements OnInit, OnDestroy {
     }
 
     try {
-      let [items, categories] = await Promise.all([
-        this.cafe.getItems(),
+      let [result, categories] = await Promise.all([
+        this.cafe.getItemsPage(0, 0, this.pageSize),
         this.cafe.getCategories()
       ]);
-      this.setMenu(items, categories);
+      this.lastId = 0;
+      this.prevIds = [];
+      this.hasMore = !result.last;
+      this.setMenu(result.content, categories);
       if (token) await this.joinTable(token);
       await this.loadCart();
     } catch {
@@ -116,6 +123,36 @@ export class MenuComponent implements OnInit, OnDestroy {
   clearSearch() {
     this.cart.searchText = '';
     this.cart.category = 'All';
+  }
+
+  async nextPage() {
+    if (!this.hasMore || !this.items.length) return;
+    let nextId = this.items[this.items.length - 1].id;
+    this.error = '';
+    try {
+      let result = await this.cafe.getItemsPage(nextId, 0, this.pageSize);
+      this.prevIds.push(this.lastId);
+      this.lastId = nextId;
+      this.items = result.content;
+      this.hasMore = !result.last;
+    } catch {
+      this.error = 'Could not load next page. Please try again.';
+    }
+  }
+
+  async prevPage() {
+    if (!this.prevIds.length) return;
+    let prevId = this.prevIds[this.prevIds.length - 1];
+    this.error = '';
+    try {
+      let result = await this.cafe.getItemsPage(prevId, 0, this.pageSize);
+      this.prevIds.pop();
+      this.lastId = prevId;
+      this.items = result.content;
+      this.hasMore = !result.last;
+    } catch {
+      this.error = 'Could not load previous page. Please try again.';
+    }
   }
 
   get cartTitle(): string {

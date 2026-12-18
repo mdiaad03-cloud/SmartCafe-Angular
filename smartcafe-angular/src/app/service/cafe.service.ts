@@ -23,6 +23,15 @@ export class CafeService {
     return firstValueFrom(this.http.get<MenuItem[]>(this.url + '/item/getAllCategories'));
   }
 
+  getItemsPage(lastId: number = 0, page: number = 0, size: number = 6) {
+    return firstValueFrom(
+      this.http.get<{ content: MenuItem[]; last: boolean; totalElements: number }>(
+        this.url + '/item/page',
+        { params: { lastId, page, size } }
+      )
+    );
+  }
+
   async getTables() {
     let tables = await firstValueFrom(this.http.get<CafeTable[]>(this.url + '/tables'));
     for (let table of tables) {

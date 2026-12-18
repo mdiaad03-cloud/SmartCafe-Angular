@@ -24,6 +24,11 @@
     <div class="products">
       <app-product-card *ngFor="let drink of filteredDrinks" [drink]="drink" [disabled]="busy" (add)="addToCart($event)"></app-product-card>
     </div>
+    <nav class="pager row" *ngIf="prevIds.length || hasMore" aria-label="Menu pages">
+      <button class="light" [disabled]="!prevIds.length" (click)="prevPage()">Prev</button>
+      <span class="muted">Page {{prevIds.length + 1}}</span>
+      <button class="light" [disabled]="!hasMore" (click)="nextPage()">Next</button>
+    </nav>
     <div class="panel center" *ngIf="!filteredDrinks.length">
       <h2>No drinks found</h2>
       <button (click)="clearSearch()">Clear filters</button>
