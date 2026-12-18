@@ -26,16 +26,13 @@ export class ScannerComponent implements OnInit, OnDestroy {
     private router: Router
   ) {}
 
-  ngOnInit() {
-    this.cafe.getTables().subscribe({
-      next: tables => {
-        for (let table of tables) {
-          if (!table.number) table.number = table.id;
-        }
-        this.tables = tables.sort((a, b) => a.number - b.number);
-      },
-      error: () => this.error = 'Could not load tables. You can still scan a code.'
-    });
+  async ngOnInit() {
+    try {
+      let tables = await this.cafe.getTables();
+      this.tables = tables.sort((a, b) => a.number - b.number);
+    } catch {
+      this.error = 'Could not load tables. You can still scan a code.';
+    }
   }
 
   ngOnDestroy() {
@@ -58,13 +55,15 @@ export class ScannerComponent implements OnInit, OnDestroy {
     this.copied = false;
   }
 
-  copyLink() {
-    navigator.clipboard.writeText(this.link)
-      .then(() => this.copied = true)
-      .catch(() => this.error = 'Could not copy. Copy the link above.');
+  async copyLink() {
+    try {
+      await navigator.clipboard.writeText(this.link);
+      this.copied = true;
+    } catch {
+      this.error = 'Could not copy. Copy the link above.';
+    }
   }
 
-  // Takes the table code or the whole link, and uses the last part after /
   join(text: string) {
     let token = text.trim().split('/').pop();
     if (!token) {
@@ -77,43 +76,38 @@ export class ScannerComponent implements OnInit, OnDestroy {
     this.router.navigate(['/table', token]);
   }
 
-  startCamera() {
+  async startCamera() {
     this.error = '';
     try {
-      navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } })
-        .then(stream => {
-          this.camera = stream;
-          this.scanning = true;
-          let video = this.video.nativeElement;
-          video.srcObject = stream;
-          return video.play().then(() => this.scanFrames(video));
-        })
-        .catch(() => this.cameraFailed());
+      let video = this.video.nativeElement;
+      this.camera = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+      if (!video.isConnected) return this.stopCamera();
+
+      this.scanning = true;
+      video.srcObject = this.camera;
+      await video.play();
+      await this.scanFrames(video);
     } catch {
-      this.cameraFailed();
+      this.stopCamera();
+      this.error = 'Camera unavailable. Enter the table link or code below.';
     }
   }
 
-  // Every 300ms we take a picture from the camera and look for a QR code in it
-  scanFrames(video: HTMLVideoElement) {
-    return import('jsqr').then(module => {
-      let readQr = module.default;
-      let canvas = document.createElement('canvas');
-      let context = canvas.getContext('2d')!;
-      this.timer = window.setInterval(() => {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        context.drawImage(video, 0, 0);
-        let image = context.getImageData(0, 0, canvas.width, canvas.height);
-        let code = readQr(image.data, image.width, image.height);
-        if (code) this.join(code.data);
-      }, 300);
-    });
-  }
+  async scanFrames(video: HTMLVideoElement) {
+    let readQr = (await import('jsqr')).default;
+    if (!this.scanning) return;
+    let canvas = document.createElement('canvas');
+    const context = canvas.getContext('2d');
+    if (!context) throw new Error();
 
-  cameraFailed() {
-    this.stopCamera();
-    this.error = 'Camera unavailable. Enter the table link or code below.';
+    this.timer = window.setInterval(() => {
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      context.drawImage(video, 0, 0);
+      let image = context.getImageData(0, 0, canvas.width, canvas.height);
+      let code = readQr(image.data, image.width, image.height);
+      if (code) this.join(code.data);
+    }, 300);
   }
 
   stopCamera() {

@@ -15,28 +15,19 @@ export class LoginComponent {
 
   constructor(private auth: AuthService, private router: Router) {}
 
-  login() {
+  async login() {
     if (this.busy || !this.username.trim() || !this.password) return;
     this.busy = true;
     this.error = '';
-    this.auth.login(this.username, this.password).subscribe({
-      next: res => {
-        if (res.role !== 'ADMIN') {
-          this.failed();
-          return;
-        }
-        this.auth.saveLogin(res);
-        this.password = '';
-        this.busy = false;
-        this.router.navigateByUrl('/dashboard');
-      },
-      error: () => this.failed()
-    });
-  }
 
-  failed() {
-    this.error = 'Could not sign in. Check your credentials and connection.';
-    this.password = '';
-    this.busy = false;
+    try {
+      await this.auth.login(this.username, this.password);
+      this.router.navigateByUrl('/dashboard');
+    } catch {
+      this.error = 'Could not sign in. Check your credentials and connection.';
+    } finally {
+      this.password = '';
+      this.busy = false;
+    }
   }
 }

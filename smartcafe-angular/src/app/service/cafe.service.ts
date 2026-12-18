@@ -1,6 +1,6 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
 import { Category } from '../models/category.model';
 import { MenuItem } from '../models/menu-item.model';
 import { CafeTable } from '../models/cafe-table.model';
@@ -15,65 +15,69 @@ export class CafeService {
 
   constructor(private http: HttpClient) {}
 
-  getCategories(): Observable<Category[]> {
-    return this.http.get<Category[]>(this.url + '/category/getAllCategories');
+  getCategories() {
+    return firstValueFrom(this.http.get<Category[]>(this.url + '/category/getAllCategories'));
   }
 
-  getItems(): Observable<MenuItem[]> {
-    return this.http.get<MenuItem[]>(this.url + '/item/getAllCategories');
+  getItems() {
+    return firstValueFrom(this.http.get<MenuItem[]>(this.url + '/item/getAllCategories'));
   }
 
-  getTables(): Observable<CafeTable[]> {
-    return this.http.get<CafeTable[]>(this.url + '/tables');
+  async getTables() {
+    let tables = await firstValueFrom(this.http.get<CafeTable[]>(this.url + '/tables'));
+    for (let table of tables) {
+      if (!table.number) table.number = table.id;
+    }
+    return tables;
   }
 
-  getTable(qrToken: string): Observable<CafeTable> {
-    return this.http.get<CafeTable>(this.url + '/tables/' + encodeURIComponent(qrToken));
+  getTable(qrToken: string) {
+    return firstValueFrom(this.http.get<CafeTable>(this.url + '/tables/' + encodeURIComponent(qrToken)));
   }
 
-  addTable(number: number, seats: number): Observable<CafeTable> {
-    let body = { number: number, seats: seats, status: 'AVAILABLE' };
-    return this.http.post<CafeTable>(this.url + '/tables/addTable', body);
+  addTable(number: number, seats: number) {
+    let body = { number, seats, status: 'AVAILABLE' };
+    return firstValueFrom(this.http.post<CafeTable>(this.url + '/tables/addTable', body));
   }
 
-  startSession(tableId: number): Observable<TableSession> {
-    return this.http.post<TableSession>(this.url + '/session/start/' + tableId, null);
+  startSession(tableId: number) {
+    return firstValueFrom(this.http.post<TableSession>(this.url + '/session/start/' + tableId, null));
   }
 
-  getActiveSession(tableId: number): Observable<TableSession | null> {
-    return this.http.get<TableSession | null>(this.url + '/session/active/' + tableId);
+  getActiveSession(tableId: number) {
+    return firstValueFrom(this.http.get<TableSession | null>(this.url + '/session/active/' + tableId));
   }
 
-  endSession(tableId: number): Observable<any> {
-    return this.http.put(this.url + '/session/end/' + tableId, null, { responseType: 'text' });
+  endSession(tableId: number) {
+    return firstValueFrom(this.http.put(this.url + '/session/end/' + tableId, null, { responseType: 'text' }));
   }
 
-  getCart(sessionId: number): Observable<CartItem[]> {
-    return this.http.get<CartItem[]>(this.url + '/cart/' + sessionId);
+  getCart(sessionId: number) {
+    return firstValueFrom(this.http.get<CartItem[]>(this.url + '/cart/' + sessionId));
   }
 
-  addToCart(sessionId: number, menuItemId: number, addedBy: string): Observable<any> {
-    let params = { quantity: 1, addedBy: addedBy };
-    return this.http.post(this.url + '/cart/add/' + sessionId + '/' + menuItemId, null, { params: params });
+  addToCart(sessionId: number, menuItemId: number, addedBy: string) {
+    let params = { quantity: 1, addedBy };
+    return firstValueFrom(this.http.post(this.url + '/cart/add/' + sessionId + '/' + menuItemId, null, { params }));
   }
 
-  removeFromCart(itemId: number): Observable<string> {
-    return this.http.delete(this.url + '/cart/remove/' + itemId, { responseType: 'text' });
+  removeFromCart(itemId: number) {
+    return firstValueFrom(this.http.delete(this.url + '/cart/remove/' + itemId, { responseType: 'text' }));
   }
 
-  createOrder(tableId: number): Observable<Order> {
-    return this.http.post<Order>(this.url + '/orders/create/' + tableId, null);
+  createOrder(tableId: number) {
+    return firstValueFrom(this.http.post<Order>(this.url + '/orders/create/' + tableId, null));
   }
 
-  getOrders(): Observable<Order[]> {
-    return this.http.get<Order[]>(this.url + '/orders');
+  getOrders() {
+    return firstValueFrom(this.http.get<Order[]>(this.url + '/orders'));
   }
 
-  getOrderItems(orderId: number): Observable<OrderItem[]> {
-    return this.http.get<OrderItem[]>(this.url + '/orders/' + orderId + '/items');
+  getOrderItems(orderId: number) {
+    return firstValueFrom(this.http.get<OrderItem[]>(this.url + '/orders/' + orderId + '/items'));
   }
 
-  changeStatus(orderId: number, status: string): Observable<Order> {
-    return this.http.put<Order>(this.url + '/orders/' + orderId + '/status', null, { params: { status: status } });
+  changeStatus(orderId: number, status: string) {
+    return firstValueFrom(this.http.put<Order>(this.url + '/orders/' + orderId + '/status', null, { params: { status } }));
   }
 }

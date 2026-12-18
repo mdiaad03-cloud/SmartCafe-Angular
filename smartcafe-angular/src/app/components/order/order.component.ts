@@ -32,40 +32,38 @@ export class OrderComponent implements OnInit, OnDestroy {
     clearInterval(this.timer);
   }
 
-  loadOrder() {
-    this.cafe.getOrders().subscribe({
-      next: orders => {
-        let order = orders.find(o => o.id === this.orderId);
-        if (!order) {
-          this.error = 'Order not found.';
-          return;
-        }
-        this.cafe.getOrderItems(this.orderId).subscribe({
-          next: items => {
-            this.items = items;
-            this.order = order;
-            this.error = '';
+  async loadOrder() {
+    try {
+      let orders = await this.cafe.getOrders();
+      let order = orders.find(item => item.id === this.orderId);
+      if (!order) {
+        this.error = 'Order not found.';
+        return;
+      }
 
-            // When the order is ready we do not need to refresh anymore
-            if (order!.status === 'READY' || order!.status === 'DELIVERED') clearInterval(this.timer);
-          },
-          error: () => this.error = 'Could not update this order. Retrying…'
-        });
-      },
-      error: () => this.error = 'Could not update this order. Retrying…'
-    });
+      this.items = await this.cafe.getOrderItems(this.orderId);
+      this.order = order;
+      this.error = '';
+
+      if (order.status === 'READY' || order.status === 'DELIVERED') {
+        clearInterval(this.timer);
+      }
+    } catch {
+      this.error = 'Could not update this order. Retrying…';
+    }
   }
 
-  // A step is colored when the order reached it or passed it
   isDone(step: string): boolean {
-    return this.steps.indexOf(step) <= this.steps.indexOf(this.order!.status);
+    if (!this.order) return false;
+    return this.steps.indexOf(step) <= this.steps.indexOf(this.order.status);
   }
 
   get service(): number {
+    if (!this.order) return 0;
     let subtotal = 0;
     for (let item of this.items) {
       subtotal += item.quantity * item.unitPrice;
     }
-    return this.order!.total - subtotal;
+    return this.order.total - subtotal;
   }
 }

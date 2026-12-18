@@ -1,6 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { Observable, Subscription, forkJoin } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { CafeService } from '../../service/cafe.service';
 import { CartService } from '../../service/cart.service';
 import { Category } from '../../models/category.model';
@@ -42,7 +42,7 @@ export class MenuComponent implements OnInit, OnDestroy {
     this.cart.showCart = false;
   }
 
-  loadMenu() {
+  async loadMenu() {
     let token = this.route.snapshot.paramMap.get('qrToken');
     this.loading = true;
     this.error = '';
@@ -52,24 +52,20 @@ export class MenuComponent implements OnInit, OnDestroy {
       this.cart.setSession(null);
     }
 
-    forkJoin([this.cafe.getItems(), this.cafe.getCategories()]).subscribe({
-      next: ([items, categories]) => {
-        this.setMenu(items, categories);
-        if (token) this.joinTable(token);
-        else this.loadCart(() => this.finishLoading(), () => this.loadFailed());
-      },
-      error: () => this.loadFailed()
-    });
-  }
-
-  loadFailed() {
-    this.error = 'Could not load the menu. Check your connection and try again.';
-    this.finishLoading();
-  }
-
-  finishLoading() {
-    this.loading = false;
-    if (!this.categories.includes(this.cart.category)) this.cart.category = 'All';
+    try {
+      let [items, categories] = await Promise.all([
+        this.cafe.getItems(),
+        this.cafe.getCategories()
+      ]);
+      this.setMenu(items, categories);
+      if (token) await this.joinTable(token);
+      await this.loadCart();
+    } catch {
+      this.error = 'Could not load the menu. Check your connection and try again.';
+    } finally {
+      this.loading = false;
+      if (!this.categories.includes(this.cart.category)) this.cart.category = 'All';
+    }
   }
 
   setMenu(items: MenuItem[], categories: Category[]) {
@@ -94,23 +90,15 @@ export class MenuComponent implements OnInit, OnDestroy {
     return item.category?.name || 'Other';
   }
 
-  joinTable(token: string) {
-    this.cafe.getTable(token).subscribe({
-      next: table => {
-        this.cafe.startSession(table.id).subscribe({
-          next: session => {
-            this.cart.setSession({
-              sessionId: session.id,
-              tableId: table.id,
-              tableNumber: table.number || table.id,
-              qrToken: token
-            });
-            this.loadCart(() => this.finishLoading(), () => this.loadFailed());
-          },
-          error: () => this.loadFailed()
-        });
-      },
-      error: () => this.loadFailed()
+  async joinTable(token: string) {
+    let table = await this.cafe.getTable(token);
+    let session = await this.cafe.startSession(table.id);
+
+    this.cart.setSession({
+      sessionId: session.id,
+      tableId: table.id,
+      tableNumber: table.number || table.id,
+      qrToken: token
     });
   }
 
@@ -135,39 +123,32 @@ export class MenuComponent implements OnInit, OnDestroy {
     return 'Table';
   }
 
-  loadCart(done: () => void = () => {}, failed: () => void = () => {}) {
+  async loadCart() {
     let session = this.cart.session;
-    if (!session) {
-      done();
+    if (!session) return;
+
+    let active = await this.cafe.getActiveSession(session.tableId);
+    if (session !== this.cart.session) return;
+
+    if (active?.id !== session.sessionId || active.status !== 'ACTIVE') {
+      this.cart.setSession(null);
+      this.cart.showCart = false;
+      this.selectedDrink = undefined;
+      this.error = 'This table session has ended. Choose your table again.';
       return;
     }
 
-    this.cafe.getActiveSession(session.tableId).subscribe({
-      next: active => {
-        if (!active || active.id !== session!.sessionId || active.status !== 'ACTIVE') {
-          this.cart.setSession(null);
-          this.cart.showCart = false;
-          this.selectedDrink = undefined;
-          this.error = 'This table session has ended. Choose your table again.';
-          done();
-          return;
-        }
-        this.cafe.getCart(session!.sessionId).subscribe({
-          next: rows => {
-            this.cart.rows = rows;
-            done();
-          },
-          error: () => failed()
-        });
-      },
-      error: () => failed()
-    });
+    let items = await this.cafe.getCart(session.sessionId);
+    if (session === this.cart.session) this.cart.rows = items;
   }
 
-  // The automatic refresh is silent, the next try is after 3 seconds
-  refreshCart() {
-    if (this.loading || this.busy || !this.cart.session || document.hidden) return;
-    this.loadCart();
+  async refreshCart() {
+    if (this.loading || this.busy || document.hidden) return;
+    try {
+      await this.loadCart();
+    } catch {
+      // The timer will try again in 3 seconds.
+    }
   }
 
   addToCart(drink: MenuItem) {
@@ -179,7 +160,10 @@ export class MenuComponent implements OnInit, OnDestroy {
       this.selectedDrink = drink;
       return;
     }
-    this.changeCart(this.cafe.addToCart(this.cart.session.sessionId, drink.id, this.customerName.trim()));
+    if (this.busy) return;
+    let sessionId = this.cart.session.sessionId;
+    let name = this.customerName.trim();
+    this.updateCart(this.cafe.addToCart(sessionId, drink.id, name));
   }
 
   cancelName() {
@@ -201,41 +185,39 @@ export class MenuComponent implements OnInit, OnDestroy {
   }
 
   removeFromCart(row: CartItem) {
-    this.changeCart(this.cafe.removeFromCart(row.id));
+    if (this.busy) return;
+    this.updateCart(this.cafe.removeFromCart(row.id));
   }
 
-  // Runs a cart change, then loads the cart again
-  changeCart(action: Observable<any>) {
-    if (this.busy) return;
+  async updateCart(request: Promise<unknown>) {
     this.busy = true;
     this.error = '';
-    let failed = () => {
+    try {
+      await request;
+      await this.loadCart();
+    } catch {
       this.error = 'Could not update the cart. Please try again.';
+    } finally {
       this.busy = false;
-    };
-    action.subscribe({
-      next: () => this.loadCart(() => this.busy = false, failed),
-      error: failed
-    });
+    }
   }
 
-  sendOrder() {
+  async sendOrder() {
     let session = this.cart.session;
     if (!session || this.busy || !this.cart.count) return;
+
     this.busy = true;
     this.error = '';
-    this.cafe.createOrder(session.tableId).subscribe({
-      next: order => {
-        this.cart.rows = [];
-        localStorage.setItem('smartcafe_order', String(order.id));
-        this.router.navigate(['/order', order.id]);
-        this.busy = false;
-      },
-      error: () => {
-        this.error = 'Could not send the order. Please try again.';
-        this.busy = false;
-      }
-    });
+    try {
+      let order = await this.cafe.createOrder(session.tableId);
+      this.cart.rows = [];
+      localStorage.setItem('smartcafe_order', String(order.id));
+      this.router.navigate(['/order', order.id]);
+    } catch {
+      this.error = 'Could not send the order. Please try again.';
+    } finally {
+      this.busy = false;
+    }
   }
 
   leaveTable() {

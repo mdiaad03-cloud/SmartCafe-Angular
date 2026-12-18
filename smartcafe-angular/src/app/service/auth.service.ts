@@ -1,6 +1,12 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+
+interface Admin {
+  username: string;
+  token: string;
+  role: string;
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
@@ -8,14 +14,14 @@ export class AuthService {
 
   constructor(private http: HttpClient) {}
 
-  login(username: string, password: string): Observable<any> {
-    return this.http.post<any>(this.url + '/login', { username: username.trim(), password: password });
-  }
+  async login(username: string, password: string) {
+    let user = { username: username.trim(), password };
+    let admin = await firstValueFrom(this.http.post<Admin>(this.url + '/login', user));
+    if (admin.role !== 'ADMIN') throw new Error();
 
-  saveLogin(res: any) {
-    localStorage.setItem('smartcafe_token', res.token);
-    localStorage.setItem('smartcafe_username', res.username);
-    localStorage.setItem('smartcafe_role', res.role);
+    localStorage.setItem('smartcafe_token', admin.token);
+    localStorage.setItem('smartcafe_username', admin.username);
+    localStorage.setItem('smartcafe_role', admin.role);
   }
 
   getToken(): string {

@@ -8,7 +8,6 @@ export interface CartSession {
   qrToken: string;
 }
 
-// Small shared state used by the navbar, the table dialog and the menu page.
 @Injectable({ providedIn: 'root' })
 export class CartService {
   session: CartSession | null = JSON.parse(localStorage.getItem('smartcafe_session') || 'null');
@@ -38,19 +37,19 @@ export class CartService {
   }
 
   totalFor(name: string): number {
+    return this.getTotal(this.itemsFor(name));
+  }
+
+  getTotal(items: CartItem[]): number {
     let total = 0;
-    for (let item of this.itemsFor(name)) {
+    for (let item of items) {
       total += item.quantity * item.menuItem.price;
     }
     return total;
   }
 
   get subtotal(): number {
-    let total = 0;
-    for (let row of this.rows) {
-      total += row.quantity * row.menuItem.price;
-    }
-    return total;
+    return this.getTotal(this.rows);
   }
 
   get service(): number {

@@ -2,7 +2,6 @@ import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { MenuItem } from '../../models/menu-item.model';
 
 // أسماء مشروبات صورها بإسم تاني
-// Photos in assets/drinks that have a different name than the drink
 const photos: Record<string, string> = {
   'iced caramel macchiato': 'caramel-macchiato',
   'iced white chocolate mocha': 'iced-spanish-latte',
@@ -24,9 +23,11 @@ export class ProductCardComponent {
   @Input() disabled: boolean = false;
   @Output() add = new EventEmitter<MenuItem>();
 
-  // Photo of the drink: the image from the server, or a file in assets/drinks
   get photo(): string {
-    if (this.drink.image && /^(https?:\/\/|\/)/.test(this.drink.image)) return this.drink.image;
+    let image = this.drink.image;
+    if (image && (image.startsWith('/') || image.startsWith('http://') || image.startsWith('https://'))) {
+      return image;
+    }
     let drinkName = this.drink.name.toLowerCase().trim();
     let fileName = photos[drinkName] || drinkName.replace(/[^a-z0-9]+/g, '-');
     return 'assets/drinks/' + fileName + '.jpg';

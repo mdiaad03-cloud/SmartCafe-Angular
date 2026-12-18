@@ -298,7 +298,7 @@ SmartCafe-Angular/
         │   ├── dashboard/                  # Admin orders, tables, end-session controls
         │   └── qr/                         # Table creation and printable QR codes
         ├── models/                         # 7 *.model.ts interfaces
-        ├── service/                        # cafe.service (all API calls as Observables), auth.service, cart.service (shared cart state)
+        ├── service/                        # cafe.service (all API calls, returned as Promises with async/await), auth.service, cart.service (shared cart state)
         └── interceptors/                   # auth.interceptor.ts (adds the Bearer token)
 ```
 

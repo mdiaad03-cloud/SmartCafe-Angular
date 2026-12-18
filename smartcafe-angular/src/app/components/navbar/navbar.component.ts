@@ -24,15 +24,11 @@ export class NavbarComponent {
     return 'Cart';
   }
 
-  openCart() {
+  async openCart() {
     if (!this.isTablePage && this.router.url !== '/') {
-      this.router.navigateByUrl('/').then(() => this.showCart());
-    } else {
-      this.showCart();
+      await this.router.navigateByUrl('/');
     }
-  }
 
-  showCart() {
     this.cart.showCart = true;
     document.getElementById('cart')?.scrollIntoView({ block: 'nearest' });
   }

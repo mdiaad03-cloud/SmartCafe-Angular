@@ -40,47 +40,39 @@ export class QrComponent implements OnInit {
     return !!this.images[firstTable.id];
   }
 
-  loadTables() {
+  async loadTables() {
     this.busy = true;
-    this.cafe.getTables().subscribe({
-      next: tables => {
-        for (let table of tables) {
-          if (!table.number) table.number = table.id;
-        }
-        this.tables = tables;
-        this.generate().then(() => this.busy = false);
-      },
-      error: () => {
-        this.error = 'Could not load QR codes. Please refresh.';
-        this.busy = false;
-      }
-    });
+    try {
+      this.tables = await this.cafe.getTables();
+      await this.generate();
+    } catch {
+      this.error = 'Could not load QR codes. Please refresh.';
+    } finally {
+      this.busy = false;
+    }
   }
 
-  generate(): Promise<void> {
+  async generate() {
     this.error = '';
     this.images = {};
     this.copiedTableId = 0;
     let site = this.siteUrl.trim().replace(/\/+$/, '');
-    return import('qrcode').then(qr => {
-      let images: Record<number, string> = {};
-      let jobs: Promise<void>[] = [];
+    let images: Record<number, string> = {};
+
+    try {
+      let qr = await import('qrcode');
       for (let table of this.tables) {
         let link = site + '/table/' + encodeURIComponent(table.qrToken);
         this.links[table.id] = link;
-        jobs.push(qr.toDataURL(link, { width: 600, margin: 4 }).then(url => {
-          images[table.id] = url;
-        }));
+        images[table.id] = await qr.toDataURL(link, { width: 600, margin: 4 });
       }
-      return Promise.all(jobs).then(() => {
-        this.images = images;
-      });
-    }).catch(() => {
+      this.images = images;
+    } catch {
       this.error = 'Check the website address and try again.';
-    });
+    }
   }
 
-  addTable() {
+  async addTable() {
     if (this.busy) return;
     if (!this.tableNumber || this.tableNumber < 1 || this.seats < 1) {
       this.error = 'Enter a positive table number and seat count.';
@@ -91,22 +83,23 @@ export class QrComponent implements OnInit {
       return;
     }
     this.busy = true;
-    this.cafe.addTable(this.tableNumber, this.seats).subscribe({
-      next: () => {
-        this.tableNumber = undefined;
-        this.loadTables();
-      },
-      error: () => {
-        this.error = 'Could not add this table.';
-        this.busy = false;
-      }
-    });
+    try {
+      await this.cafe.addTable(this.tableNumber, this.seats);
+      this.tableNumber = undefined;
+      await this.loadTables();
+    } catch {
+      this.error = 'Could not add this table.';
+      this.busy = false;
+    }
   }
 
-  copyLink(id: number) {
-    navigator.clipboard.writeText(this.links[id])
-      .then(() => this.copiedTableId = id)
-      .catch(() => this.error = 'Use the table link to copy its address.');
+  async copyLink(id: number) {
+    try {
+      await navigator.clipboard.writeText(this.links[id]);
+      this.copiedTableId = id;
+    } catch {
+      this.error = 'Use the table link to copy its address.';
+    }
   }
 
   print() {
