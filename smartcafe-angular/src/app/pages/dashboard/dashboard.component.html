@@ -2,41 +2,48 @@
   <h1>Barista dashboard<span>.</span></h1>
   <a class="button" routerLink="/dashboard/qr">Tables & QR codes</a>
 </div>
-<p class="muted" *ngIf="!error">{{loading ? 'Loading…' : 'Updates every 5 seconds'}}</p>
 <p class="error" *ngIf="error">{{error}}</p>
+<p class="muted" *ngIf="!error">{{loading ? 'Loading…' : 'Updates every 5 seconds'}}</p>
+
 <div class="stats">
-  <button *ngFor="let status of stats" (click)="filter=status">
+  <button *ngFor="let status of ['PENDING', 'PREPARING', 'READY']" (click)="filter=status">
     <strong>{{count(status)}}</strong> {{status | titlecase}}
   </button>
 </div>
+
 <div class="split">
   <section>
     <h2>Orders</h2>
     <div class="row chips">
-      <button *ngFor="let status of filters" (click)="filter=status" [class.light]="filter!==status">{{status | titlecase}}</button>
+      <button *ngFor="let status of filters" [class.light]="filter!==status" (click)="filter=status">{{status | titlecase}}</button>
     </div>
     <p *ngIf="!loading && !visibleOrders.length">No orders in this view.</p>
+
     <article class="panel stack" *ngFor="let order of visibleOrders">
       <div class="row between">
-        <h3>#{{order.id}} · Table {{order.tableSession.cafeTable.number || order.tableSession.cafeTable.id}}</h3>
+        <h3>#{{order.id}} · Table {{order.tableSession.cafeTable.number}}</h3>
         <span class="tag">{{order.status}}</span>
       </div>
       <p>{{order.createdAt | date:'short'}} · {{order.total | number}} EGP · {{order.paymentStatus || 'UNPAID'}}</p>
       <p *ngFor="let item of orderItems[order.id]">{{item.quantity}} × {{item.menuItem.name}}</p>
       <div class="row between">
-        <button class="link" (click)="showItems(order.id)">{{orderItems[order.id] ? 'Hide items' : 'View items'}}</button>
-        <button *ngIf="inProgress(order)" [disabled]="busy" (click)="changeStatus(order)">
+        <button class="link" (click)="showItems(order)">{{orderItems[order.id] ? 'Hide items' : 'View items'}}</button>
+        <button *ngIf="inProgress(order)" [disabled]="busy" (click)="nextStep(order)">
           {{order.status==='PENDING' ? 'Start preparing' : 'Mark ready'}}
         </button>
       </div>
     </article>
   </section>
+
   <section class="panel">
     <h2>Tables</h2>
-    <p *ngIf="!tables.length && !loading">No tables yet.</p>
+    <p *ngIf="!loading && !tables.length">No tables yet.</p>
     <div class="line row between" *ngFor="let table of tables">
-      <div><h3>Table {{table.number}}</h3>{{table.seats ? table.seats+" seats" : "Seats not set"}} · {{table.status | titlecase}}</div>
-      <button *ngIf="table.status==='OCCUPIED'" [disabled]="busy || tableBusy(table)" class="light" (click)="endSession(table)">
+      <div>
+        <h3>Table {{table.number}}</h3>
+        {{table.seats}} seats · {{table.status | titlecase}}
+      </div>
+      <button *ngIf="table.status==='OCCUPIED'" class="light" [disabled]="busy || tableBusy(table)" (click)="endSession(table)">
         {{tableBusy(table) ? 'Order in progress' : 'End session'}}
       </button>
     </div>

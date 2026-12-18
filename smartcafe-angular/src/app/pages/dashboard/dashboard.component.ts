@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { Order, OrderItem, Table } from '../../drink';
 import { ApiService } from '../../services/api.service';
-import { CartService } from '../../services/cart.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -11,18 +10,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
   orders:Order[]=[];
   tables:Table[]=[];
   orderItems:Record<number, OrderItem[]>={};
-  stats=['PENDING', 'PREPARING', 'READY'];
-  filter:string="ALL";
   filters=['ALL', 'PENDING', 'PREPARING', 'READY', 'DELIVERED'];
+  filter:string="ALL";
   error:string="";
   loading:boolean=true;
   busy:boolean=false;
   private timer:number=0;
 
-  constructor(
-    private api:ApiService,
-    private cart:CartService
-  ){}
+  constructor(private api:ApiService){}
 
   ngOnInit(){
     this.loadDashboard();
@@ -35,27 +30,24 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   async loadDashboard(){
     try {
-      const [orders, tables]=await Promise.all([
-        this.api.getOrders(),
-        this.api.getTables()
-      ]);
+      const orders=await this.api.getOrders();
+      const tables=await this.api.getTables();
       this.tables=tables.sort((a, b)=>a.number-b.number);
-      this.orders=orders.sort(this.sortOrders);
+
+      // الطلبات الشغالة الأول، والأقدم فوق
+      orders.sort((a, b)=>Date.parse(a.createdAt)-Date.parse(b.createdAt));
+      const active=orders.filter(order=>this.inProgress(order));
+      const done=orders.filter(order=>!this.inProgress(order));
+      this.orders=[...active, ...done];
       this.error="";
     } catch {
-      this.error='Could not load the dashboard. Retrying…';
-    } finally {
-      this.loading=false;
+      this.error="Could not load the dashboard. Retrying…";
     }
+    this.loading=false;
   }
 
-  sortOrders(a:Order, b:Order){
-    const aDone=a.status==='READY' || a.status==='DELIVERED';
-    const bDone=b.status==='READY' || b.status==='DELIVERED';
-
-    if (aDone && !bDone) return 1;
-    if (bDone && !aDone) return -1;
-    return Date.parse(a.createdAt)-Date.parse(b.createdAt);
+  inProgress(order:Order){
+    return order.status==="PENDING" || order.status==="PREPARING";
   }
 
   count(status:string){
@@ -63,63 +55,47 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   get visibleOrders(){
-    if (this.filter==='ALL') return this.orders;
+    if (this.filter==="ALL") return this.orders;
     return this.orders.filter(order=>order.status===this.filter);
   }
 
-  inProgress(order:Order){
-    return order.status==='PENDING' || order.status==='PREPARING';
-  }
-
   tableBusy(table:Table){
-    for (const order of this.orders){
-      if (order.tableSession.cafeTable.id!==table.id) continue;
-      if (this.inProgress(order)) return true;
-    }
-    return false;
+    return this.orders.some(order=>order.tableSession.cafeTable.id===table.id && this.inProgress(order));
   }
 
-  async showItems(orderId:number){
-    if (this.orderItems[orderId]){
-      delete this.orderItems[orderId];
+  async showItems(order:Order){
+    if (this.orderItems[order.id]){
+      delete this.orderItems[order.id];
       return;
     }
-    this.error="";
     try {
-      this.orderItems[orderId]=await this.api.getOrderItems(orderId);
+      this.orderItems[order.id]=await this.api.getOrderItems(order.id);
     } catch {
-      this.error='Could not load order #'+orderId;
+      this.error="Could not load order #"+order.id;
     }
   }
 
-  async changeStatus(order:Order){
+  async nextStep(order:Order){
+    const status=order.status==="PENDING" ? "PREPARING" : "READY";
+    await this.run(()=>this.api.changeStatus(order.id, status), "Could not update order #"+order.id);
+  }
+
+  async endSession(table:Table){
+    if (!confirm("End the session for table "+table.number+"?")) return;
+    await this.run(()=>this.api.endSession(table.id), "Could not end this session.");
+  }
+
+  // بتنفّذ أي أكشن، وبعدها تحدّث الداشبورد
+  async run(action:()=>Promise<unknown>, errorMessage:string){
     if (this.busy) return;
     this.busy=true;
     this.error="";
     try {
-      const status=order.status==='PENDING' ? 'PREPARING' : 'READY';
-      await this.api.changeStatus(order.id, status);
+      await action();
       await this.loadDashboard();
     } catch {
-      this.error='Could not update order #'+order.id;
-    } finally {
-      this.busy=false;
+      this.error=errorMessage;
     }
-  }
-
-  async endSession(table:Table){
-    if (this.busy || this.tableBusy(table)) return;
-    if (!confirm('End the session for table '+table.number+'?')) return;
-    this.error="";
-    this.busy=true;
-    try {
-      await this.api.endSession(table.id);
-      if (this.cart.session?.tableId===table.id) this.cart.setSession(null);
-      await this.loadDashboard();
-    } catch {
-      this.error='Could not end this session.';
-    } finally {
-      this.busy=false;
-    }
+    this.busy=false;
   }
 }
