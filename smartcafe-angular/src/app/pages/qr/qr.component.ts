@@ -46,12 +46,10 @@ export class QrComponent implements OnInit {
     this.images={};
     this.copiedTableId=0;
     try {
-      const url=new URL(this.siteUrl);
-      const validProtocol=url.protocol==='https:' || url.protocol==='http:';
-      if (!validProtocol || url.username || url.password) throw new Error();
+      const site=this.siteUrl.trim().replace(/\/+$/, '');
       const qr=await import('qrcode');
       for (const table of this.tables){
-        this.links[table.id]=url.origin+'/table/'+encodeURIComponent(table.qrToken);
+        this.links[table.id]=site+'/table/'+encodeURIComponent(table.qrToken);
         this.images[table.id]=await qr.toDataURL(this.links[table.id], {width:600, margin:4});
       }
     } catch {
@@ -59,13 +57,9 @@ export class QrComponent implements OnInit {
     }
   }
 
-  validNumber(value:number){
-    return Number.isInteger(value) && value>0;
-  }
-
   async addTable(){
     if (this.busy) return;
-    if (!this.tableNumber || !this.validNumber(this.tableNumber) || !this.validNumber(this.seats)){
+    if (!this.tableNumber || this.tableNumber<1 || this.seats<1){
       this.error='Enter a positive table number and seat count.';
       return;
     }

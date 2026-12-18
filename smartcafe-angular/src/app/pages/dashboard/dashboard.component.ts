@@ -15,12 +15,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   filter:string="ALL";
   filters=['ALL', 'PENDING', 'PREPARING', 'READY', 'DELIVERED'];
   error:string="";
-  offline:boolean=false;
   loading:boolean=true;
   busy:boolean=false;
   private timer:number=0;
-  private closed:boolean=false;
-  private requestId:number=0;
 
   constructor(
     private api:ApiService,
@@ -29,27 +26,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   ngOnInit(){
     this.loadDashboard();
+    this.timer=window.setInterval(()=>this.loadDashboard(), 5000);
+  }
+
+  ngOnDestroy(){
+    clearInterval(this.timer);
   }
 
   async loadDashboard(){
-    if (this.closed) return;
-    clearTimeout(this.timer);
-    const id=++this.requestId;
     try {
       const [orders, tables]=await Promise.all([
         this.api.getOrders(),
         this.api.getTables()
       ]);
-      if (id!==this.requestId) return;
       this.tables=tables.sort((a, b)=>a.number-b.number);
       this.orders=orders.sort(this.sortOrders);
-      this.offline=false;
+      this.error="";
     } catch {
-      if (id!==this.requestId) return;
-      this.offline=true;
+      this.error='Could not load the dashboard. Retrying…';
+    } finally {
+      this.loading=false;
     }
-    this.loading=false;
-    this.timer=window.setTimeout(()=>this.loadDashboard(), 5000);
   }
 
   sortOrders(a:Order, b:Order){
@@ -124,11 +121,5 @@ export class DashboardComponent implements OnInit, OnDestroy {
     } finally {
       this.busy=false;
     }
-  }
-
-  ngOnDestroy(){
-    this.closed=true;
-    this.requestId++;
-    clearTimeout(this.timer);
   }
 }

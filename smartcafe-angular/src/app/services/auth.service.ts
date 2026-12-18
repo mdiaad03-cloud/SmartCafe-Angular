@@ -16,17 +16,10 @@ export class AuthService implements CanActivate {
     private router:Router
   ){}
 
+  // التوكن المنتهي بيرجع 401 والـ interceptor بيعمل logout.
   get token(){
-    const token=localStorage.getItem('smartcafe_token');
-    if (!token || localStorage.getItem('smartcafe_role')!='ADMIN') return '';
-    try {
-      const data=token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
-      const expiresAt=JSON.parse(atob(data)).exp*1000;
-      if (expiresAt>Date.now()) return token;
-      return '';
-    } catch {
-      return '';
-    }
+    if (localStorage.getItem('smartcafe_role')!=='ADMIN') return '';
+    return localStorage.getItem('smartcafe_token') || '';
   }
 
   canActivate(){
@@ -48,7 +41,6 @@ export class AuthService implements CanActivate {
   logout(){
     localStorage.removeItem('smartcafe_token');
     localStorage.removeItem('smartcafe_role');
-    localStorage.removeItem('smartcafe_email');
     localStorage.removeItem('smartcafe_username');
     this.router.navigateByUrl('/admin/login');
   }

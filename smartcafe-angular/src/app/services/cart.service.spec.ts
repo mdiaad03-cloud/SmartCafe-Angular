@@ -1,34 +1,36 @@
 import { CartService } from './cart.service';
+import { CartRow } from '../drink';
 
 describe('CartService', () => {
-  const latte = { id: 1, name: 'Latte', price: 85, category: 'Coffee', available: true };
-  const tea = { ...latte, id: 2, name: 'Tea' };
+  const category = { id: 1, name: 'Coffee' };
+  const latte = { id: 1, name: 'Latte', price: 85, category, available: true };
   let cart: CartService;
 
-  beforeEach(() => { cart = new CartService(); cart.session = null; });
+  function row(id: number, addedBy: string, quantity: number): CartRow {
+    return { id, menuItem: latte, quantity, addedBy };
+  }
 
-  it('groups drinks by id and removes the row at zero', () => {
-    cart.add(latte);
-    cart.add(tea);
-    cart.add({ ...latte });
-    expect(cart.count).toBe(3);
-    expect(cart.items.length).toBe(2);
-    expect(cart.items[0].quantity).toBe(2);
-    cart.remove(latte.id);
-    cart.remove(latte.id);
-    cart.remove(latte.id);
-    expect(cart.items).toEqual([{ drink: tea, quantity: 1 }]);
+  beforeEach(() => {
+    cart = new CartService();
+    cart.session = { tableId: 1, tableNumber: 1, sessionId: 1, qrToken: 'abc' };
+    cart.rows = [row(1, 'Sam', 2), row(2, 'Ali', 1)];
   });
 
-  it('rejects unavailable drinks and limits total quantity across drinks', () => {
-    cart.add({ ...latte, available: false });
-    expect(cart.count).toBe(0);
-    cart.add(tea);
-    for (let i = 0; i < 12; i++) cart.add(latte);
-    expect(cart.count).toBe(10);
-    expect(cart.isFull).toBeTrue();
-    cart.clear();
-    expect(cart.count).toBe(0);
-    expect(cart.isFull).toBeFalse();
+  it('calculates count, subtotal, service and total', () => {
+    expect(cart.count).toBe(3);
+    expect(cart.subtotal).toBe(255);
+    expect(cart.service).toBe(31);
+    expect(cart.total).toBe(286);
+  });
+
+  it('groups rows by person', () => {
+    expect(cart.people).toEqual(['Sam', 'Ali']);
+    expect(cart.totalFor('Sam')).toBe(170);
+  });
+
+  it('clears the rows when the session is cleared', () => {
+    cart.setSession(null);
+    expect(cart.rows).toEqual([]);
+    expect(localStorage.getItem('smartcafe_session')).toBe('null');
   });
 });

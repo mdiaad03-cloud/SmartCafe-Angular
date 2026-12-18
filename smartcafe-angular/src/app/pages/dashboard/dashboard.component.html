@@ -2,8 +2,7 @@
   <h1>Barista dashboard<span>.</span></h1>
   <a class="button" routerLink="/dashboard/qr">Tables & QR codes</a>
 </div>
-<p class="muted" *ngIf="!offline">{{loading ? 'Loading…' : 'Updates every 5 seconds'}}</p>
-<p class="error" *ngIf="offline">Connection lost. Retrying…</p>
+<p class="muted" *ngIf="!error">{{loading ? 'Loading…' : 'Updates every 5 seconds'}}</p>
 <p class="error" *ngIf="error">{{error}}</p>
 <div class="stats">
   <button *ngFor="let status of stats" (click)="filter=status">
@@ -26,7 +25,7 @@
       <p *ngFor="let item of orderItems[order.id]">{{item.quantity}} × {{item.menuItem.name}}</p>
       <div class="row between">
         <button class="link" (click)="showItems(order.id)">{{orderItems[order.id] ? 'Hide items' : 'View items'}}</button>
-        <button *ngIf="inProgress(order)" [disabled]="busy || offline" (click)="changeStatus(order)">
+        <button *ngIf="inProgress(order)" [disabled]="busy" (click)="changeStatus(order)">
           {{order.status==='PENDING' ? 'Start preparing' : 'Mark ready'}}
         </button>
       </div>
@@ -37,7 +36,7 @@
     <p *ngIf="!tables.length && !loading">No tables yet.</p>
     <div class="line row between" *ngFor="let table of tables">
       <div><h3>Table {{table.number}}</h3>{{table.seats ? table.seats+" seats" : "Seats not set"}} · {{table.status | titlecase}}</div>
-      <button *ngIf="table.status==='OCCUPIED'" [disabled]="busy || offline || tableBusy(table)" class="light" (click)="endSession(table)">
+      <button *ngIf="table.status==='OCCUPIED'" [disabled]="busy || tableBusy(table)" class="light" (click)="endSession(table)">
         {{tableBusy(table) ? 'Order in progress' : 'End session'}}
       </button>
     </div>

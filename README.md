@@ -12,7 +12,7 @@
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-Database-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/en-us/sql-server)
 [![Node](https://img.shields.io/badge/Node-16%20(Angular%20CLI%2014)-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![JUnit 5](https://img.shields.io/badge/Maven%20Tests-20%2F20%20Passing-25A162?style=for-the-badge&logo=junit5&logoColor=white)](https://junit.org/junit5/)
-[![Karma](https://img.shields.io/badge/Karma%2FJasmine-6%2F6%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
+[![Karma](https://img.shields.io/badge/Karma%2FJasmine-7%2F7%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
 
 **A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart, pay (mock) and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
 
@@ -104,8 +104,7 @@ sequenceDiagram
 | **Admin login** | Email + password | Username (or email) + password; the response also returns `username` |
 | **Arabic text** | `VARCHAR` columns | `NVARCHAR` migration script `smartcafe/sql/arabic-names.sql` for names/notes |
 | **Table selection** | QR scan | QR scan (camera/upload via jsQR) **or** pick a table number + copy link |
-| **Offline preview** | — | Falls back to a local preview menu & local cart (max 10 items) when the API is down |
-| **Tests** | 26 Maven + 39 Vitest | 20 Maven (H2) + 6 Karma/Jasmine |
+| **Tests** | 26 Maven + 39 Vitest | 20 Maven (H2) + 7 Karma/Jasmine |
 
 ---
 
@@ -121,7 +120,6 @@ sequenceDiagram
 | 📡 **Order Tracking** | `/order/:orderId` shows live status as the admin moves the order along. |
 | 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, route guards on `/dashboard` and `/dashboard/qr`; the admin is seeded from environment variables. |
 | 🖨️ **QR Generator** | Create tables and print QR codes (`qrcode`, lazy-loaded). |
-| 🌐 **Offline Preview** | Local preview menu and local cart (max 10 items) when the API is unreachable. |
 | 🛡️ **Clean 4xx Errors** | `GlobalExceptionHandler` returns structured JSON errors instead of raw `500`s. |
 
 ---
@@ -130,7 +128,7 @@ sequenceDiagram
 
 | Route | Guard | Screen |
 | :--- | :---: | :--- |
-| `/` | — | Menu (preview / browse) |
+| `/` | — | Menu (browse) |
 | `/table/:qrToken` | — | Table menu + shared cart |
 | `/order/:orderId` | — | Order tracking + mock payment |
 | `/admin/login` | — | Admin login |
@@ -301,7 +299,7 @@ SmartCafe-Angular/
     └── src/app/
         ├── components/                     # navbar, product-card, scanner
         ├── pages/                          # menu, order, login, dashboard, qr, not-found
-        └── services/                       # api, auth, cart, storage, photos
+        └── services/                       # api, api.interceptor, auth, cart, photos
 ```
 
 ---
@@ -368,13 +366,13 @@ Tests run against an in-memory H2 database via `@TestPropertySource`.
 | `SmartCafeFlowIntegrationTest` | 1 |
 | `TableAndPaymentIntegrationTest` | 1 |
 
-### Frontend — `6 / 6` Passing (Karma/Jasmine)
+### Frontend — `7 / 7` Passing (Karma/Jasmine)
 ```powershell
 cd smartcafe-angular
 npm test -- --watch=false --browsers=ChromeHeadless
 npm run build
 ```
-The production build has an initial bundle of about 370 kB (about 98 kB transferred); `jsqr` and `qrcode` are lazy-loaded.
+The production build has an initial bundle of about 364 kB; `jsqr` and `qrcode` are lazy-loaded.
 
 ---
 

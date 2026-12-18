@@ -8,14 +8,9 @@
   <img class="berry" src="assets/drinks/karkadeh-berry-cooler.jpg" alt="">
 </section>
 <p *ngIf="loading" role="status">Loading menu…</p>
-<div *ngIf="preview" class="notice row">Preview menu · Orders need a connection to the café.
-  <button class="link" (click)="loadMenu()">Retry</button>
-</div>
-<div *ngIf="offline || error" class="error row" role="alert">
-  {{error || 'Table connection lost. Scan again or retry.'}}
+<div *ngIf="error" class="error row" role="alert">{{error}}
   <button class="link" (click)="loadMenu()">Retry</button>
   <button class="link" (click)="cart.showScanner=true">Choose table</button>
-  <button class="link" (click)="leaveTable()">Back to menu</button>
 </div>
 <div class="menu-layout" *ngIf="!loading">
   <section>
@@ -28,9 +23,9 @@
     </div>
     <div class="products">
       <app-product-card *ngFor="let drink of filteredDrinks" [drink]="drink"
-        [cartFull]="busy || offline || cart.isFull" (addToCart)="addToCart(drink)"></app-product-card>
+        [cartFull]="busy" (addToCart)="addToCart(drink)"></app-product-card>
     </div>
-    <div class="panel center" *ngIf="!filteredDrinks.length && !offline">
+    <div class="panel center" *ngIf="!filteredDrinks.length">
       <h2>No drinks found</h2>
       <button (click)="clearSearch()">Clear filters</button>
     </div>
@@ -40,7 +35,7 @@
   <aside class="panel cart" id="cart" [class.open]="cart.showCart">
     <div class="row between">
       <h2>{{cartTitle}} cart
-        <i class="dot" *ngIf="cart.session && !offline"></i>
+        <i class="dot" *ngIf="cart.session"></i>
       </h2>
       <button class="mobile light" aria-label="Close cart" (click)="cart.showCart=false">×</button>
     </div>
@@ -48,7 +43,7 @@
     <div *ngIf="!cart.count" class="empty">
       <img src="assets/cup.svg" alt="">
       <h3>Your cart is empty</h3>
-      <p>{{cart.session || preview ? 'Tap + on a drink to add it.' : 'Join a table to start your order.'}}</p>
+      <p>{{cart.session ? 'Tap + on a drink to add it.' : 'Join a table to start your order.'}}</p>
       <button *ngIf="!cart.session" (click)="cart.showScanner=true">Scan table QR</button>
     </div>
     <section *ngFor="let person of cart.people" class="line">
@@ -59,29 +54,18 @@
       <div class="row between entry" *ngFor="let row of cart.itemsFor(person)">
         <div>{{row.quantity}} × {{row.menuItem.name}} <small>{{row.note}}</small></div>
         <small>{{row.menuItem.price*row.quantity}} EGP</small>
-        <button class="link" (click)="removeFromCart(row)" [disabled]="busy || offline"
+        <button class="link" (click)="removeFromCart(row)" [disabled]="busy"
           [attr.aria-label]="'Remove '+row.menuItem.name">×</button>
       </div>
     </section>
-    <ng-container *ngIf="preview">
-      <div class="row between line" *ngFor="let item of cart.items">
-        <b>{{item.drink.name}}</b>
-        <div class="row">
-          <button class="light" (click)="cart.remove(item.drink.id)">−</button>
-          {{item.quantity}}<button [disabled]="cart.isFull" (click)="cart.add(item.drink)">+</button>
-        </div>
-      </div>
-      <button class="link" *ngIf="cart.count" (click)="cart.clear()">Reset</button>
-    </ng-container>
     <ng-container *ngIf="cart.count">
       <div class="line row between"><span>Subtotal</span>{{cart.subtotal | number}} EGP</div>
       <div class="row between">Service (12%) <span>{{cart.service}} EGP</span></div>
       <h3 class="row between line">Total <span>{{cart.total | number}} EGP</span></h3>
-      <button class="accent wide" [disabled]="busy || offline || !cart.session" (click)="sendOrder()">
-        {{orderButton}}
+      <button class="accent wide" [disabled]="busy" (click)="sendOrder()">
+        {{busy ? 'Updating…' : 'Send order to bar'}}
       </button>
     </ng-container>
-    <p *ngIf="error || offline" class="error">{{error || 'Cart offline'}}</p>
     <div class="row between" *ngIf="cart.session">
       <button class="link" (click)="leaveTable()" [disabled]="busy">Leave table</button>
       <button class="link" *ngIf="customerName" (click)="changeName()">Change name</button>

@@ -20,7 +20,6 @@ export class ScannerComponent implements OnInit, OnDestroy {
   tableError:string="";
   private camera?:MediaStream;
   private timer:number=0;
-  private closed:boolean=false;
 
   constructor(
     public cart:CartService,
@@ -80,7 +79,7 @@ export class ScannerComponent implements OnInit, OnDestroy {
       const video=this.video.nativeElement;
       const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
       this.camera=camera;
-      if (this.closed || !this.scanning) return this.stop();
+      if (!this.scanning) return this.stop();
       video.srcObject=camera;
       await video.play();
       await this.readCode(video);
@@ -92,7 +91,7 @@ export class ScannerComponent implements OnInit, OnDestroy {
 
   async readCode(video:HTMLVideoElement){
     const scan=(await import('jsqr')).default;
-    if (this.closed || !this.scanning) return;
+    if (!this.scanning) return;
 
     const canvas=document.createElement('canvas');
     const ctx=canvas.getContext('2d')!;
@@ -129,7 +128,6 @@ export class ScannerComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(){
-    this.closed=true;
     this.stop();
   }
 }

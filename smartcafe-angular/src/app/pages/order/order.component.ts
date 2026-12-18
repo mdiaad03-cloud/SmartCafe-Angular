@@ -1,6 +1,5 @@
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { Subscription } from 'rxjs';
 import { Order, OrderItem } from '../../drink';
 import { ApiService } from '../../services/api.service';
 
@@ -17,8 +16,7 @@ export class OrderComponent implements OnInit, OnDestroy {
   error:string="";
   paymentError:string="";
   private timer:number=0;
-  private routeChange?:Subscription;
-  private requestId:number=0;
+  private orderId:number=0;
 
   constructor(
     private api:ApiService,
@@ -26,12 +24,13 @@ export class OrderComponent implements OnInit, OnDestroy {
   ){}
 
   ngOnInit(){
-    this.routeChange=this.route.paramMap.subscribe(params=>{
-      this.order=undefined;
-      this.items=[];
-      this.paymentError="";
-      this.loadOrder(Number(params.get('orderId')));
-    });
+    this.orderId=Number(this.route.snapshot.paramMap.get('orderId'));
+    this.loadOrder();
+    this.timer=window.setInterval(()=>this.loadOrder(), 4000);
+  }
+
+  ngOnDestroy(){
+    clearInterval(this.timer);
   }
 
   get subtotal(){
@@ -46,55 +45,33 @@ export class OrderComponent implements OnInit, OnDestroy {
     return this.steps.indexOf(step)<=this.steps.indexOf(status);
   }
 
-  refreshOrder(orderId:number){
-    this.timer=window.setTimeout(()=>this.loadOrder(orderId), 4000);
-  }
-
-  async loadOrder(orderId:number){
-    clearTimeout(this.timer);
-    const requestId=++this.requestId;
-    this.error="";
+  async loadOrder(){
     try {
       const orders=await this.api.getOrders();
-      if (requestId!==this.requestId) return;
-      const order=orders.find(order=>order.id===orderId);
+      const order=orders.find(order=>order.id===this.orderId);
       if (!order){
         this.error='Order not found.';
         return;
       }
-      const items=await this.api.getOrderItems(orderId);
-      if (requestId!==this.requestId) return;
+      this.items=await this.api.getOrderItems(this.orderId);
       this.order=order;
-      this.items=items;
-      if (['READY', 'DELIVERED'].includes(order.status)) return;
+      this.error="";
+      if (order.status==='READY' || order.status==='DELIVERED') clearInterval(this.timer);
     } catch {
-      if (requestId!==this.requestId) return;
       this.error='Could not update this order. Retrying…';
     }
-    this.refreshOrder(orderId);
   }
 
   async pay(){
     if (!this.order || this.paying || this.order.paymentStatus==='PAID') return;
     this.paying=true;
     this.paymentError="";
-    const orderId=this.order.id;
-    clearTimeout(this.timer);
-    const requestId=++this.requestId;
     try {
-      const paid=await this.api.pay(orderId, this.paymentMethod);
-      if (this.requestId===requestId) this.order=paid;
+      this.order=await this.api.pay(this.order.id, this.paymentMethod);
     } catch {
       this.paymentError='Payment not confirmed. Check the order status.';
     } finally {
       this.paying=false;
-      if (requestId===this.requestId) this.refreshOrder(orderId);
     }
-  }
-
-  ngOnDestroy(){
-    this.requestId++;
-    clearTimeout(this.timer);
-    this.routeChange?.unsubscribe();
   }
 }
