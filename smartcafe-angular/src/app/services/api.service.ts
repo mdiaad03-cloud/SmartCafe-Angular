@@ -1,9 +1,9 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { firstValueFrom } from 'rxjs';
-import { CartRow, MenuItem, Order, OrderItem, Table } from '../drink';
+import { CartRow, Category, MenuItem, Order, OrderItem, Table } from '../drink';
 
-@Injectable({providedIn:'root'})
+@Injectable({ providedIn: 'root' })
 export class ApiService {
   constructor(private http:HttpClient){}
 
@@ -12,64 +12,68 @@ export class ApiService {
   }
 
   getCategories(){
-    return firstValueFrom(this.http.get<{id:number,name:string}[]>('/api/category/getAllCategories'));
+    return firstValueFrom(this.http.get<Category[]>('/api/category/getAllCategories'));
   }
 
   async getTables(){
     const tables=await firstValueFrom(this.http.get<Table[]>('/api/tables'));
-    return tables.map(t=>({...t,number:t.number || t.id}));
+    for (const table of tables){
+      if (!table.number) table.number=table.id;
+    }
+    return tables;
   }
 
   getTable(token:string){
     return firstValueFrom(this.http.get<Table>('/api/tables/'+encodeURIComponent(token)));
   }
 
-  addTable(number:number,seats:number){
-    return firstValueFrom(this.http.post<Table>('/api/tables/addTable',{number,seats,status:'AVAILABLE'}));
+  addTable(number:number, seats:number){
+    const table={number, seats, status:'AVAILABLE'};
+    return firstValueFrom(this.http.post<Table>('/api/tables/addTable', table));
   }
 
-  startSession(id:number){
-    return firstValueFrom(this.http.post<{id:number}>('/api/session/start/'+id,null));
+  startSession(tableId:number){
+    return firstValueFrom(this.http.post<{id:number}>('/api/session/start/'+tableId, null));
   }
 
-  getSession(id:number){
-    return firstValueFrom(this.http.get<{id:number,status:string}>('/api/session/active/'+id));
+  getSession(tableId:number){
+    return firstValueFrom(this.http.get<{id:number, status:string}>('/api/session/active/'+tableId));
   }
 
-  endSession(id:number){
-    return firstValueFrom(this.http.put('/api/session/end/'+id,null));
+  endSession(tableId:number){
+    return firstValueFrom(this.http.put('/api/session/end/'+tableId, null));
   }
 
-  getCart(id:number){
-    return firstValueFrom(this.http.get<CartRow[]>('/api/cart/'+id));
+  getCart(sessionId:number){
+    return firstValueFrom(this.http.get<CartRow[]>('/api/cart/'+sessionId));
   }
 
-  addToCart(id:number,drinkId:number,addedBy:string){
-    const params={quantity:1,addedBy};
-    return firstValueFrom(this.http.post('/api/cart/add/'+id+'/'+drinkId,null,{params}));
+  addToCart(sessionId:number, drinkId:number, addedBy:string){
+    const params={quantity:1, addedBy};
+    return firstValueFrom(this.http.post('/api/cart/add/'+sessionId+'/'+drinkId, null, {params}));
   }
 
-  removeItem(id:number){
-    return firstValueFrom(this.http.delete('/api/cart/remove/'+id,{responseType:'text'}));
+  removeItem(itemId:number){
+    return firstValueFrom(this.http.delete('/api/cart/remove/'+itemId, {responseType:'text'}));
   }
 
   sendOrder(tableId:number){
-    return firstValueFrom(this.http.post<Order>('/api/orders/create/'+tableId,null));
+    return firstValueFrom(this.http.post<Order>('/api/orders/create/'+tableId, null));
   }
 
   getOrders(){
     return firstValueFrom(this.http.get<Order[]>('/api/orders'));
   }
 
-  getOrderItems(id:number){
-    return firstValueFrom(this.http.get<OrderItem[]>('/api/orders/'+id+'/items'));
+  getOrderItems(orderId:number){
+    return firstValueFrom(this.http.get<OrderItem[]>('/api/orders/'+orderId+'/items'));
   }
 
-  changeStatus(id:number,status:string){
-    return firstValueFrom(this.http.put<Order>('/api/orders/'+id+'/status',null,{params:{status}}));
+  changeStatus(orderId:number, status:string){
+    return firstValueFrom(this.http.put<Order>('/api/orders/'+orderId+'/status', null, {params:{status}}));
   }
 
-  pay(id:number,method:string){
-    return firstValueFrom(this.http.post<Order>('/api/orders/'+id+'/pay',null,{params:{method}}));
+  pay(orderId:number, method:string){
+    return firstValueFrom(this.http.post<Order>('/api/orders/'+orderId+'/pay', null, {params:{method}}));
   }
 }

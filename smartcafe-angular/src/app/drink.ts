@@ -8,8 +8,20 @@ export interface Drink {
   badge?:string;
 }
 
-export interface MenuItem extends Omit<Drink,'category'> {
-  category:{id:number, name:string};
+export interface Category {
+  id:number;
+  name:string;
+}
+
+// السيرفر بيرجع التصنيف كـ object، وفي المنيو بنعرض اسمه بس.
+export interface MenuItem {
+  id:number;
+  name:string;
+  category:Category;
+  price:number;
+  available:boolean;
+  image?:string;
+  badge?:string;
 }
 
 export interface Table {

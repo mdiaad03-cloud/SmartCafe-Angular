@@ -4,78 +4,96 @@ import { Subscription } from 'rxjs';
 import { Order, OrderItem } from '../../drink';
 import { ApiService } from '../../services/api.service';
 
-@Component({selector:'app-order',templateUrl:'./order.component.html'})
-export class OrderComponent implements OnInit,OnDestroy {
+@Component({
+  selector: 'app-order',
+  templateUrl: './order.component.html'
+})
+export class OrderComponent implements OnInit, OnDestroy {
   order?:Order;
   items:OrderItem[]=[];
-  steps=['PENDING','PREPARING','READY','DELIVERED'];
-  method='CASH';
-  paying=false;
-  error='';
-  paymentError='';
-  private timer=0;
+  steps=['PENDING', 'PREPARING', 'READY', 'DELIVERED'];
+  paymentMethod:string="CASH";
+  paying:boolean=false;
+  error:string="";
+  paymentError:string="";
+  private timer:number=0;
   private routeChange?:Subscription;
-  private version=0;
+  private requestId:number=0;
 
-  constructor(private api:ApiService,private route:ActivatedRoute){}
+  constructor(
+    private api:ApiService,
+    private route:ActivatedRoute
+  ){}
 
   ngOnInit(){
     this.routeChange=this.route.paramMap.subscribe(params=>{
       this.order=undefined;
       this.items=[];
-      this.paymentError='';
+      this.paymentError="";
       this.loadOrder(Number(params.get('orderId')));
     });
   }
 
   get subtotal(){
-    return this.items.reduce((sum,item)=>sum+item.quantity*item.unitPrice,0);
+    let total=0;
+    for (const item of this.items){
+      total+=item.quantity*item.unitPrice;
+    }
+    return total;
   }
 
-  async loadOrder(id:number){
+  isDone(step:string, status:string){
+    return this.steps.indexOf(step)<=this.steps.indexOf(status);
+  }
+
+  refreshOrder(orderId:number){
+    this.timer=window.setTimeout(()=>this.loadOrder(orderId), 4000);
+  }
+
+  async loadOrder(orderId:number){
     clearTimeout(this.timer);
-    const version=++this.version;
-    this.error='';
+    const requestId=++this.requestId;
+    this.error="";
     try {
       const orders=await this.api.getOrders();
-      if (version!==this.version) return;
-      const order=orders.find(o=>o.id===id);
+      if (requestId!==this.requestId) return;
+      const order=orders.find(order=>order.id===orderId);
       if (!order){
         this.error='Order not found.';
         return;
       }
-      const items=await this.api.getOrderItems(id);
-      if (version!==this.version) return;
+      const items=await this.api.getOrderItems(orderId);
+      if (requestId!==this.requestId) return;
       this.order=order;
       this.items=items;
-      if (['READY','DELIVERED'].includes(order.status)) return;
+      if (['READY', 'DELIVERED'].includes(order.status)) return;
     } catch {
-      if (version!==this.version) return;
+      if (requestId!==this.requestId) return;
       this.error='Could not update this order. Retrying…';
     }
-    this.timer=window.setTimeout(()=>this.loadOrder(id),4000);
+    this.refreshOrder(orderId);
   }
 
   async pay(){
     if (!this.order || this.paying || this.order.paymentStatus==='PAID') return;
     this.paying=true;
-    this.paymentError='';
-    const id=this.order.id;
+    this.paymentError="";
+    const orderId=this.order.id;
     clearTimeout(this.timer);
-    const version=++this.version;
+    const requestId=++this.requestId;
     try {
-      const paid=await this.api.pay(id,this.method);
-      if (this.version===version) this.order=paid;
+      const paid=await this.api.pay(orderId, this.paymentMethod);
+      if (this.requestId===requestId) this.order=paid;
     } catch {
       this.paymentError='Payment not confirmed. Check the order status.';
     } finally {
       this.paying=false;
-      if (version===this.version) this.timer=window.setTimeout(()=>this.loadOrder(id),4000);
+      if (requestId===this.requestId) this.refreshOrder(orderId);
     }
   }
 
   ngOnDestroy(){
-    this.version++;
+    this.requestId++;
     clearTimeout(this.timer);
     this.routeChange?.unsubscribe();
   }

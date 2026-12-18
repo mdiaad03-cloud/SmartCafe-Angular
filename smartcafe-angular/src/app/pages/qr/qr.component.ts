@@ -2,21 +2,34 @@ import { Component, OnInit } from '@angular/core';
 import { Table } from '../../drink';
 import { ApiService } from '../../services/api.service';
 
-@Component({selector:'app-qr',templateUrl:'./qr.component.html'})
+@Component({
+  selector: 'app-qr',
+  templateUrl: './qr.component.html'
+})
 export class QrComponent implements OnInit {
   tables:Table[]=[];
-  images:Record<number,string>={};
-  links:Record<number,string>={};
-  copied=0;
-  number?:number;
-  seats=4;
-  error='';
-  busy=false;
-  base=location.origin;
+  images:Record<number, string>={};
+  links:Record<number, string>={};
+  copiedTableId:number=0;
+  tableNumber?:number;
+  seats:number=4;
+  error:string="";
+  busy:boolean=false;
+  siteUrl=location.origin;
 
   constructor(private api:ApiService){}
 
-  async ngOnInit(){
+  ngOnInit(){
+    this.loadTables();
+  }
+
+  get canPrint(){
+    if (this.busy || !this.tables.length) return false;
+    const firstTable=this.tables[0];
+    return !!this.images[firstTable.id];
+  }
+
+  async loadTables(){
     this.busy=true;
     try {
       this.tables=await this.api.getTables();
@@ -29,37 +42,42 @@ export class QrComponent implements OnInit {
   }
 
   async generate(){
-    this.error='';
+    this.error="";
     this.images={};
-    this.copied=0;
+    this.copiedTableId=0;
     try {
-      const url=new URL(this.base);
-      if (!['https:','http:'].includes(url.protocol) || url.username || url.password) throw new Error();
+      const url=new URL(this.siteUrl);
+      const validProtocol=url.protocol==='https:' || url.protocol==='http:';
+      if (!validProtocol || url.username || url.password) throw new Error();
       const qr=await import('qrcode');
-      for (const t of this.tables){
-        this.links[t.id]=url.origin+'/table/'+encodeURIComponent(t.qrToken);
-        this.images[t.id]=await qr.toDataURL(this.links[t.id],{width:600,margin:4});
+      for (const table of this.tables){
+        this.links[table.id]=url.origin+'/table/'+encodeURIComponent(table.qrToken);
+        this.images[table.id]=await qr.toDataURL(this.links[table.id], {width:600, margin:4});
       }
     } catch {
       this.error='Check the website address and try again.';
     }
   }
 
+  validNumber(value:number){
+    return Number.isInteger(value) && value>0;
+  }
+
   async addTable(){
     if (this.busy) return;
-    if (!this.number || !Number.isInteger(this.number) || this.number<1 || !Number.isInteger(this.seats) || this.seats<1){
+    if (!this.tableNumber || !this.validNumber(this.tableNumber) || !this.validNumber(this.seats)){
       this.error='Enter a positive table number and seat count.';
       return;
     }
-    if (this.tables.some(t=>t.number===this.number)){
+    if (this.tables.some(table=>table.number===this.tableNumber)){
       this.error='This table number already exists.';
       return;
     }
     this.busy=true;
     try {
-      await this.api.addTable(this.number,this.seats);
-      this.number=undefined;
-      await this.ngOnInit();
+      await this.api.addTable(this.tableNumber, this.seats);
+      this.tableNumber=undefined;
+      await this.loadTables();
     } catch {
       this.error='Could not add this table.';
     } finally {
@@ -70,7 +88,7 @@ export class QrComponent implements OnInit {
   async copyLink(id:number){
     try {
       await navigator.clipboard.writeText(this.links[id]);
-      this.copied=id;
+      this.copiedTableId=id;
     } catch {
       this.error='Use the table link to copy its address.';
     }

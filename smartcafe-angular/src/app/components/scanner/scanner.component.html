@@ -6,18 +6,18 @@
     </div>
     <p class="muted">{{loading ? 'Loading tables…' : tableError || 'Pick the number on your table to join its shared cart.'}}</p>
     <div class="table-options">
-      <button *ngFor="let t of tables" [class.light]="selected?.id!==t.id" [attr.aria-pressed]="selected?.id===t.id"
-        (click)="selected=t;copied=false;error=''">
-        Table {{t.number}}
-        <span>{{cart.session?.tableId===t.id ? 'Current' : t.status==='OCCUPIED' ? 'In use' : 'Available'}}</span>
+      <button *ngFor="let table of tables" [class.light]="selectedTable?.id!==table.id" [attr.aria-pressed]="selectedTable?.id===table.id"
+        (click)="selectTable(table)">
+        Table {{table.number}}
+        <span>{{tableStatus(table)}}</span>
       </button>
     </div>
-    <a *ngIf="selected" class="table-link" [href]="link">{{link}}</a>
-    <div class="row" *ngIf="selected">
-      <button class="accent" (click)="join(selected.qrToken)">Join table {{selected.number}}</button>
+    <a *ngIf="selectedTable" class="table-link" [href]="link">{{link}}</a>
+    <div class="row" *ngIf="selectedTable">
+      <button class="accent" (click)="join(selectedTable.qrToken)">Join table {{selectedTable.number}}</button>
       <button class="light" (click)="copyLink()">{{copied ? 'Copied' : 'Copy link'}}</button>
     </div>
-    <button class="light" (click)="scanning ? stop() : scan()">{{scanning ? 'Stop camera' : 'Scan with camera'}}</button>
+    <button class="light" (click)="toggleCamera()">{{scanning ? 'Stop camera' : 'Scan with camera'}}</button>
     <video #video [hidden]="!scanning" muted playsinline></video>
     <form class="row join-link" (ngSubmit)="join(text)">
       <input name="token" [(ngModel)]="text" aria-label="Table link or code" placeholder="Table link or code">

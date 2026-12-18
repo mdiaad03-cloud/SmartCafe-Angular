@@ -15,31 +15,31 @@
   {{error || 'Table connection lost. Scan again or retry.'}}
   <button class="link" (click)="loadMenu()">Retry</button>
   <button class="link" (click)="cart.showScanner=true">Choose table</button>
-  <button class="link" (click)="leave()">Back to menu</button>
+  <button class="link" (click)="leaveTable()">Back to menu</button>
 </div>
 <div class="menu-layout" *ngIf="!loading">
   <section>
     <div class="tools row between">
       <div class="row chips">
-        <button *ngFor="let c of categories" [class.light]="cart.category!==c"
-          [attr.aria-pressed]="cart.category===c" (click)="cart.category=c">{{c}}</button>
+        <button *ngFor="let category of categories" [class.light]="cart.category!==category"
+          [attr.aria-pressed]="cart.category===category" (click)="cart.category=category">{{category}}</button>
       </div>
       <input type="search" placeholder="Search menu…" aria-label="Search menu" [(ngModel)]="cart.searchText">
     </div>
     <div class="products">
-      <app-product-card *ngFor="let d of filteredDrinks" [drink]="d"
-        [cartFull]="busy || offline || cart.isFull" (addToCart)="addToCart(d)"></app-product-card>
+      <app-product-card *ngFor="let drink of filteredDrinks" [drink]="drink"
+        [cartFull]="busy || offline || cart.isFull" (addToCart)="addToCart(drink)"></app-product-card>
     </div>
     <div class="panel center" *ngIf="!filteredDrinks.length && !offline">
       <h2>No drinks found</h2>
-      <button (click)="cart.searchText='';cart.category='All'">Clear filters</button>
+      <button (click)="clearSearch()">Clear filters</button>
     </div>
   </section>
 
   <div class="shade mobile" *ngIf="cart.showCart" (click)="cart.showCart=false"></div>
   <aside class="panel cart" id="cart" [class.open]="cart.showCart">
     <div class="row between">
-      <h2>{{cart.session ? 'Table '+cart.session.tableNumber : preview ? 'Preview' : 'Table'}} cart
+      <h2>{{cartTitle}} cart
         <i class="dot" *ngIf="cart.session && !offline"></i>
       </h2>
       <button class="mobile light" aria-label="Close cart" (click)="cart.showCart=false">×</button>
@@ -51,18 +51,23 @@
       <p>{{cart.session || preview ? 'Tap + on a drink to add it.' : 'Join a table to start your order.'}}</p>
       <button *ngIf="!cart.session" (click)="cart.showScanner=true">Scan table QR</button>
     </div>
-    <section *ngFor="let person of people" class="line">
-      <div class="row between"><b>{{person}}</b><b>{{totalFor(person)}} EGP</b></div>
-      <div class="row between entry" *ngFor="let row of itemsFor(person)">
+    <section *ngFor="let person of cart.people" class="line">
+      <div class="row between">
+        <b>{{person}}</b>
+        <b>{{cart.totalFor(person)}} EGP</b>
+      </div>
+      <div class="row between entry" *ngFor="let row of cart.itemsFor(person)">
         <div>{{row.quantity}} × {{row.menuItem.name}} <small>{{row.note}}</small></div>
         <small>{{row.menuItem.price*row.quantity}} EGP</small>
-        <button class="link" (click)="remove(row)" [disabled]="busy || offline" [attr.aria-label]="'Remove '+row.menuItem.name">×</button>
+        <button class="link" (click)="removeFromCart(row)" [disabled]="busy || offline"
+          [attr.aria-label]="'Remove '+row.menuItem.name">×</button>
       </div>
     </section>
     <ng-container *ngIf="preview">
       <div class="row between line" *ngFor="let item of cart.items">
         <b>{{item.drink.name}}</b>
-        <div class="row"><button class="light" (click)="cart.remove(item.drink.id)">−</button>
+        <div class="row">
+          <button class="light" (click)="cart.remove(item.drink.id)">−</button>
           {{item.quantity}}<button [disabled]="cart.isFull" (click)="cart.add(item.drink)">+</button>
         </div>
       </div>
@@ -71,27 +76,28 @@
     <ng-container *ngIf="cart.count">
       <div class="line row between"><span>Subtotal</span>{{cart.subtotal | number}} EGP</div>
       <div class="row between">Service (12%) <span>{{cart.service}} EGP</span></div>
-      <h3 class="row between line">Total <span>{{cart.subtotal+cart.service | number}} EGP</span></h3>
+      <h3 class="row between line">Total <span>{{cart.total | number}} EGP</span></h3>
       <button class="accent wide" [disabled]="busy || offline || !cart.session" (click)="sendOrder()">
-        {{preview ? 'Preview only' : busy ? 'Updating…' : 'Send order to bar'}}
+        {{orderButton}}
       </button>
     </ng-container>
     <p *ngIf="error || offline" class="error">{{error || 'Cart offline'}}</p>
     <div class="row between" *ngIf="cart.session">
-      <button class="link" (click)="leave()" [disabled]="busy">Leave table</button>
-      <button class="link" *ngIf="name" (click)="changeName()">Change name</button>
+      <button class="link" (click)="leaveTable()" [disabled]="busy">Leave table</button>
+      <button class="link" *ngIf="customerName" (click)="changeName()">Change name</button>
     </div>
     <a *ngIf="lastOrder" [routerLink]="['/order',lastOrder]" class="link">Track order #{{lastOrder}} →</a>
   </aside>
 </div>
-<button *ngIf="!loading && !cart.showCart" class="mobile bottom" (click)="cart.showCart=true">View cart ({{cart.count}}) · {{cart.subtotal+cart.service | number}} EGP</button>
-<div class="shade" *ngIf="pending">
+<button *ngIf="!loading && !cart.showCart" class="mobile bottom" (click)="cart.showCart=true">View cart ({{cart.count}}) · {{cart.total | number}} EGP</button>
+<div class="shade" *ngIf="selectedDrink">
   <form class="panel dialog" (ngSubmit)="saveName()" role="dialog" aria-label="Your name">
     <h2>Who’s ordering?</h2>
     <p>Your name will appear in the shared table cart.</p>
-    <input name="name" placeholder="Your name" maxlength="40" [(ngModel)]="name" required>
-    <div class="row"><button type="button" class="light" (click)="pending=undefined;name=''">Cancel</button>
-      <button [disabled]="!name.trim()">Add to cart</button>
+    <input name="name" placeholder="Your name" maxlength="40" [(ngModel)]="customerName" required>
+    <div class="row">
+      <button type="button" class="light" (click)="cancelName()">Cancel</button>
+      <button [disabled]="!customerName.trim()">Add to cart</button>
     </div>
   </form>
 </div>

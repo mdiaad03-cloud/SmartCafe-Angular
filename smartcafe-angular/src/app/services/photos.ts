@@ -1,4 +1,6 @@
-const photos:Record<string,string>={
+import { Drink } from '../drink';
+
+const photos:Record<string, string>={
   'iced caramel macchiato':'caramel-macchiato',
   'iced white chocolate mocha':'iced-spanish-latte',
   'flat white':'cappuccino',
@@ -9,9 +11,9 @@ const photos:Record<string,string>={
   'mango dragonfruit refresher':'karkadeh-berry-cooler'
 };
 
-export function photo(drink:{name:string,image?:string}){
+export function photo(drink:Drink){
   if (drink.image && /^(https?:\/\/|\/)/.test(drink.image)) return drink.image;
-  const name=drink.name.toLowerCase().trim();
-  const file=photos[name] || name.replace(/[^a-z0-9]+/g,'-');
-  return 'assets/drinks/'+file+'.jpg';
+  const drinkName=drink.name.toLowerCase().trim();
+  const fileName=photos[drinkName] || drinkName.replace(/[^a-z0-9]+/g, '-');
+  return 'assets/drinks/'+fileName+'.jpg';
 }

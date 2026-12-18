@@ -2,39 +2,48 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Subscription } from 'rxjs';
-import { CartRow, Drink } from '../../drink';
+import { CartRow, Category, Drink, MenuItem } from '../../drink';
 import { ApiService } from '../../services/api.service';
 import { CartService } from '../../services/cart.service';
 import { sample } from './sample';
 
-@Component({selector:'app-menu',templateUrl:'./menu.component.html'})
-export class MenuComponent implements OnInit,OnDestroy {
+@Component({
+  selector: 'app-menu',
+  templateUrl: './menu.component.html'
+})
+export class MenuComponent implements OnInit, OnDestroy {
   drinks:Drink[]=[];
   categories:string[]=[];
-  name=localStorage.getItem('smartcafe_name') || '';
-  pending?:Drink;
-  loading=true;
-  busy=false;
-  preview=false;
-  error='';
-  offline=false;
+  customerName=localStorage.getItem('smartcafe_name') || '';
+  selectedDrink?:Drink;
+  loading:boolean=true;
+  busy:boolean=false;
+  preview:boolean=false;
+  error:string="";
+  offline:boolean=false;
   lastOrder=localStorage.getItem('smartcafe_order');
-  private timer=0;
-  private version=0;
+  private timer:number=0;
+  // لو المستخدم غيّر الترابيزة، بنتجاهل الرد القديم.
+  private menuRequest:number=0;
   private routeChange?:Subscription;
-  private updating=false;
-  private syncId=0;
+  private updating:boolean=false;
+  private cartRequest:number=0;
 
-  constructor(public cart:CartService,private api:ApiService,private route:ActivatedRoute,private router:Router){}
+  constructor(
+    public cart:CartService,
+    private api:ApiService,
+    private route:ActivatedRoute,
+    private router:Router
+  ){}
 
   ngOnInit(){
     this.routeChange=this.route.paramMap.subscribe(()=>this.loadMenu());
-    this.timer=window.setInterval(()=>this.refresh(),3000);
+    this.timer=window.setInterval(()=>this.refreshCart(), 3000);
   }
 
   ngOnDestroy(){
-    this.version++;
-    this.syncId++;
+    this.menuRequest++;
+    this.cartRequest++;
     clearInterval(this.timer);
     this.routeChange?.unsubscribe();
     this.cart.showCart=false;
@@ -42,99 +51,152 @@ export class MenuComponent implements OnInit,OnDestroy {
 
   async loadMenu(){
     const token=this.route.snapshot.paramMap.get('qrToken');
-    const version=++this.version;
-    this.syncId++;
-    this.error='';
-    this.pending=undefined;
+    const request=++this.menuRequest;
+    this.cartRequest++;
     this.loading=true;
     this.offline=false;
     this.preview=false;
+    this.error="";
+    this.selectedDrink=undefined;
     this.drinks=[];
-    if (token && token!==this.cart.session?.qrToken) this.cart.setSession(null);
+
+    if (token && token!==this.cart.session?.qrToken){
+      this.cart.setSession(null);
+    }
+
     try {
-      const [items,categories]=await Promise.all([this.api.getDrinks(),this.api.getCategories()]);
-      if (version!==this.version) return;
-      this.drinks=items.map(d=>({...d,category:d.category?.name || 'Other'}));
-      this.categories=['All',...new Set([...categories.map(c=>c.name),...this.drinks.map(d=>d.category)])];
+      const [items, categories]=await Promise.all([
+        this.api.getDrinks(),
+        this.api.getCategories()
+      ]);
+
+      if (request!==this.menuRequest) return;
+      this.setMenu(items, categories);
       if (!this.cart.session) this.cart.clear();
+
       if (token){
-        const table=await this.api.getTable(token);
-        if (version!==this.version) return;
-        const session=await this.api.startSession(table.id);
-        if (version!==this.version) return;
-        this.cart.setSession({sessionId:session.id,tableId:table.id,tableNumber:table.number || table.id,qrToken:token});
+        await this.joinTable(token, request);
+        if (request!==this.menuRequest) return;
       }
-      if (this.cart.session) await this.sync();
+
+      if (this.cart.session) await this.loadCart();
     } catch {
-      if (version!==this.version) return;
+      if (request!==this.menuRequest) return;
+
       if (!token && !this.cart.session && !this.drinks.length){
         this.preview=true;
         this.drinks=sample;
-        this.categories=['All','Coffee','Tea','Refreshers'];
+        this.categories=["All", "Coffee", "Tea", "Refreshers"];
       } else {
         this.offline=true;
-        if (!this.error) this.error='Could not connect to this table. Check the QR code or retry.';
+        if (!this.error) this.error="Could not connect to this table. Check the QR code or retry.";
       }
     } finally {
-      if (version===this.version){
+      if (request===this.menuRequest){
         this.loading=false;
-        if (!this.categories.includes(this.cart.category)) this.cart.category='All';
+        if (!this.categories.includes(this.cart.category)) this.cart.category="All";
       }
     }
   }
 
+  setMenu(items:MenuItem[], categories:Category[]){
+    this.categories=["All"];
+
+    for (const category of categories){
+      this.addCategory(category.name);
+    }
+
+    for (const item of items){
+      const category=item.category?.name || "Other";
+      this.addCategory(category);
+      this.drinks.push({...item, category});
+    }
+  }
+
+  addCategory(name:string){
+    if (!this.categories.includes(name)){
+      this.categories.push(name);
+    }
+  }
+
+  async joinTable(token:string, request:number){
+    const table=await this.api.getTable(token);
+    if (request!==this.menuRequest) return;
+
+    const session=await this.api.startSession(table.id);
+    if (request!==this.menuRequest) return;
+
+    this.cart.setSession({
+      sessionId:session.id,
+      tableId:table.id,
+      tableNumber:table.number || table.id,
+      qrToken:token
+    });
+  }
+
   get filteredDrinks(){
-    const text=this.cart.searchText.trim().toLowerCase();
-    return this.drinks.filter(d=>(this.cart.category==='All' || d.category===this.cart.category)
-      && (d.name+' '+d.category).toLowerCase().includes(text));
+    const searchText=this.cart.searchText.trim().toLowerCase();
+    const category=this.cart.category;
+
+    return this.drinks.filter(drink=>{
+      if (category!=="All" && drink.category!==category) return false;
+      const text=drink.name+" "+drink.category;
+      return text.toLowerCase().includes(searchText);
+    });
   }
 
-  get people(){
-    return [...new Set(this.cart.rows.map(row=>row.addedBy || 'Guest'))];
+  clearSearch(){
+    this.cart.searchText="";
+    this.cart.category="All";
   }
 
-  itemsFor(person:string){
-    return this.cart.rows.filter(row=>(row.addedBy || 'Guest')===person);
+  get cartTitle(){
+    if (this.cart.session) return "Table "+this.cart.session.tableNumber;
+    if (this.preview) return "Preview";
+    return "Table";
   }
 
-  totalFor(person:string){
-    return this.itemsFor(person).reduce((sum,row)=>sum+row.quantity*row.menuItem.price,0);
+  get orderButton(){
+    if (this.preview) return "Preview only";
+    if (this.busy) return "Updating…";
+    return "Send order to bar";
   }
 
-  async sync(){
+  async loadCart(){
     const session=this.cart.session;
     if (!session) return;
-    const id=++this.syncId;
+    const id=++this.cartRequest;
     let active;
     try {
       active=await this.api.getSession(session.tableId);
     } catch (err){
       if (!(err instanceof HttpErrorResponse) || err.status!==404) throw err;
     }
-    if (session!==this.cart.session || id!==this.syncId) return;
+    if (session!==this.cart.session || id!==this.cartRequest) return;
     if (active?.id!==session.sessionId || active.status!=='ACTIVE'){
       this.cart.setSession(null);
-      this.pending=undefined;
+      this.selectedDrink=undefined;
       this.cart.showCart=false;
       this.error='This table session has ended. Choose your table again.';
       throw new Error();
     }
     const rows=await this.api.getCart(session.sessionId);
-    if (session===this.cart.session && id===this.syncId) this.cart.rows=rows;
+    if (session===this.cart.session && id===this.cartRequest) this.cart.rows=rows;
   }
 
-  async refresh(){
-    if (this.updating || !this.drinks.length || this.loading || this.busy || !this.cart.session || document.hidden) return;
+  async refreshCart(){
+    if (this.loading || this.busy || this.updating) return;
+    if (document.hidden || !this.cart.session || !this.drinks.length) return;
     this.updating=true;
-    const version=this.version;
+    const request=this.menuRequest;
     try {
-      await this.sync();
-      if (version===this.version && this.offline){
+      await this.loadCart();
+      if (request===this.menuRequest && this.offline){
         this.offline=false;
-        this.error='';
+        this.error="";
       }
     } catch {
-      if (version===this.version) this.offline=true;
+      if (request===this.menuRequest) this.offline=true;
     } finally {
       this.updating=false;
     }
@@ -146,39 +208,44 @@ export class MenuComponent implements OnInit,OnDestroy {
       this.cart.showScanner=true;
       return;
     }
-    if (!this.name.trim()){
-      this.pending=drink;
+    if (!this.customerName.trim()){
+      this.selectedDrink=drink;
       return;
     }
-    const id=this.cart.session.sessionId;
-    this.changeCart(()=>this.api.addToCart(id,drink.id,this.name.trim()));
+    const sessionId=this.cart.session.sessionId;
+    this.changeCart(()=>this.api.addToCart(sessionId, drink.id, this.customerName.trim()));
+  }
+
+  cancelName(){
+    this.selectedDrink=undefined;
+    this.customerName="";
   }
 
   changeName(){
-    this.name='';
+    this.customerName="";
     localStorage.removeItem('smartcafe_name');
   }
 
   saveName(){
-    if (!this.name.trim() || !this.pending) return;
-    this.name=this.name.trim();
-    localStorage.setItem('smartcafe_name',this.name);
-    this.addToCart(this.pending);
-    this.pending=undefined;
+    if (!this.customerName.trim() || !this.selectedDrink) return;
+    this.customerName=this.customerName.trim();
+    localStorage.setItem('smartcafe_name', this.customerName);
+    this.addToCart(this.selectedDrink);
+    this.selectedDrink=undefined;
   }
 
-  remove(row:CartRow){
+  removeFromCart(row:CartRow){
     this.changeCart(()=>this.api.removeItem(row.id));
   }
 
   async changeCart(action:()=>Promise<unknown>){
     if (this.busy || this.offline) return;
-    this.syncId++;
+    this.cartRequest++;
     this.busy=true;
-    this.error='';
+    this.error="";
     try {
       await action();
-      await this.sync();
+      await this.loadCart();
     } catch {
       this.error='Could not confirm the cart change. Check the latest cart before retrying.';
     } finally {
@@ -190,19 +257,19 @@ export class MenuComponent implements OnInit,OnDestroy {
     const session=this.cart.session;
     if (!session || this.busy || !this.cart.count || this.offline) return;
     this.busy=true;
-    this.error='';
+    this.error="";
     try {
-      const before=this.cart.rows.map(row=>row.id).sort().join(',');
-      await this.sync();
-      if (session!==this.cart.session || before!==this.cart.rows.map(row=>row.id).sort().join(',')){
+      const oldItemIds=this.cart.itemIds;
+      await this.loadCart();
+      if (session!==this.cart.session || oldItemIds!==this.cart.itemIds){
         this.error='The table cart changed. Review it before sending.';
         return;
       }
       const order=await this.api.sendOrder(session.tableId);
       if (this.cart.session!==session) return;
       this.cart.rows=[];
-      localStorage.setItem('smartcafe_order',String(order.id));
-      await this.router.navigate(['/order',order.id]);
+      localStorage.setItem('smartcafe_order', String(order.id));
+      await this.router.navigate(['/order', order.id]);
     } catch {
       this.error='Order not confirmed. Check the table cart or ask the barista before trying again.';
     } finally {
@@ -210,11 +277,11 @@ export class MenuComponent implements OnInit,OnDestroy {
     }
   }
 
-  leave(){
+  leaveTable(){
     this.cart.setSession(null);
     this.cart.showCart=false;
     this.offline=false;
-    this.error='';
+    this.error="";
     if (this.router.url==='/') this.loadMenu();
     else this.router.navigateByUrl('/');
   }

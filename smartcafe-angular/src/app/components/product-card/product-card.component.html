@@ -1,11 +1,14 @@
 <article class="product">
   <div class="picture">
-    <img [src]="photo(drink)" [alt]="drink.name" (error)="fallback($event)">
+    <img [src]="drinkImage" [alt]="drink.name" (error)="fallback($event)">
     <span class="tag" *ngIf="drink.badge">{{drink.badge}}</span>
     <button *ngIf="drink.available; else unavailable" [disabled]="cartFull"
       [attr.aria-label]="'Add '+drink.name" (click)="addToCart.emit()">+</button>
     <ng-template #unavailable><b class="tag sold">Out of stock</b></ng-template>
   </div>
-  <div class="row between"><h3>{{drink.name}}</h3><strong>{{drink.price}} <small>EGP</small></strong></div>
+  <div class="row between">
+    <h3>{{drink.name}}</h3>
+    <strong>{{drink.price}} <small>EGP</small></strong>
+  </div>
   <small>{{drink.category}}</small>
 </article>

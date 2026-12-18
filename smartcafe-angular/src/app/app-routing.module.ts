@@ -9,18 +9,18 @@ import { NotFoundComponent } from './pages/not-found.component';
 import { AuthService } from './services/auth.service';
 
 const routes:Routes=[
-  {path:'',component:MenuComponent},
-  {path:'table/:qrToken',component:MenuComponent},
-  {path:'order/:orderId',component:OrderComponent},
-  {path:'admin/login',component:LoginComponent},
-  {path:'admin',redirectTo:'dashboard',pathMatch:'full'},
-  {path:'dashboard/qr',component:QrComponent,canActivate:[AuthService]},
-  {path:'dashboard',component:DashboardComponent,canActivate:[AuthService]},
-  {path:'**',component:NotFoundComponent}
+  {path:'', component:MenuComponent},
+  {path:'table/:qrToken', component:MenuComponent},
+  {path:'order/:orderId', component:OrderComponent},
+  {path:'admin/login', component:LoginComponent},
+  {path:'admin', redirectTo:'dashboard', pathMatch:'full'},
+  {path:'dashboard/qr', component:QrComponent, canActivate:[AuthService]},
+  {path:'dashboard', component:DashboardComponent, canActivate:[AuthService]},
+  {path:'**', component:NotFoundComponent}
 ];
 
 @NgModule({
-  imports:[RouterModule.forRoot(routes,{scrollPositionRestoration:'enabled'})],
-  exports:[RouterModule]
+  imports: [RouterModule.forRoot(routes, {scrollPositionRestoration:'enabled'})],
+  exports: [RouterModule]
 })
 export class AppRoutingModule {}

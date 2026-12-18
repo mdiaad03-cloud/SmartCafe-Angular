@@ -13,16 +13,23 @@ import { DashboardComponent } from './pages/dashboard/dashboard.component';
 import { QrComponent } from './pages/qr/qr.component';
 import { LoginComponent } from './pages/login/login.component';
 import { NotFoundComponent } from './pages/not-found.component';
-import { ApiInterceptor } from './services/auth.service';
+import { ApiInterceptor } from './services/api.interceptor';
 
 @NgModule({
-  declarations:[
-    AppComponent,NavbarComponent,ProductCardComponent,ScannerComponent,
-    MenuComponent,OrderComponent,DashboardComponent,
-    QrComponent,LoginComponent,NotFoundComponent
+  declarations: [
+    AppComponent,
+    NavbarComponent,
+    ProductCardComponent,
+    ScannerComponent,
+    MenuComponent,
+    OrderComponent,
+    DashboardComponent,
+    QrComponent,
+    LoginComponent,
+    NotFoundComponent
   ],
-  imports:[BrowserModule,FormsModule,HttpClientModule,AppRoutingModule],
-  providers:[{provide:HTTP_INTERCEPTORS,useClass:ApiInterceptor,multi:true}],
-  bootstrap:[AppComponent]
+  imports: [BrowserModule, FormsModule, HttpClientModule, AppRoutingModule],
+  providers: [{provide:HTTP_INTERCEPTORS, useClass:ApiInterceptor, multi:true}],
+  bootstrap: [AppComponent]
 })
 export class AppModule {}

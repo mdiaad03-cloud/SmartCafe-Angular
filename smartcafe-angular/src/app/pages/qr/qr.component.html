@@ -1,13 +1,16 @@
 <div class="screen">
   <a routerLink="/dashboard" class="link">← Dashboard</a>
-  <div class="row between"><h1>Table QR codes<span>.</span></h1><button [disabled]="!tables.length || !images[tables[0].id] || busy" (click)="print()">Print all</button></div>
+  <div class="row between">
+    <h1>Table QR codes<span>.</span></h1>
+    <button [disabled]="!canPrint" (click)="print()">Print all</button>
+  </div>
   <form class="panel row tools" (ngSubmit)="addTable()">
-    <label>Table number<input type="number" name="number" min="1" [(ngModel)]="number"></label>
+    <label>Table number<input type="number" name="number" min="1" [(ngModel)]="tableNumber"></label>
     <label>Seats<input type="number" name="seats" min="1" [(ngModel)]="seats"></label>
     <button [disabled]="busy">Add table</button>
   </form>
   <form class="row tools" (ngSubmit)="generate()">
-    <label>Website address for printed codes<input name="base" [(ngModel)]="base" (ngModelChange)="images={}"></label>
+    <label>Website address for printed codes<input name="base" [(ngModel)]="siteUrl" (ngModelChange)="images={}"></label>
     <button class="light" [disabled]="busy">Generate codes</button>
   </form>
   <p class="muted">Use the café’s public address for guests. Localhost only opens on this computer.</p>
@@ -15,16 +18,16 @@
   <p *ngIf="!busy && !tables.length">No tables yet.</p>
 </div>
 <div class="codes">
-  <section *ngFor="let t of tables" class="panel center">
-    <h2>Table {{t.number}}</h2>
-    <ng-container *ngIf="images[t.id]">
-      <img [src]="images[t.id]" [alt]="'QR for table '+t.number">
-      <p>{{t.seats ? t.seats+' seats · ' : ''}}Scan to order</p>
+  <section *ngFor="let table of tables" class="panel center">
+    <h2>Table {{table.number}}</h2>
+    <ng-container *ngIf="images[table.id]">
+      <img [src]="images[table.id]" [alt]="'QR for table '+table.number">
+      <p>{{table.seats ? table.seats+' seats · ' : ''}}Scan to order</p>
       <div class="row screen">
-        <a class="button light" [href]="links[t.id]" target="_blank" rel="noopener">Open table {{t.number}}</a>
-        <button (click)="copyLink(t.id)">{{copied===t.id ? 'Copied' : 'Copy link'}}</button>
+        <a class="button light" [href]="links[table.id]" target="_blank" rel="noopener">Open table {{table.number}}</a>
+        <button (click)="copyLink(table.id)">{{copiedTableId===table.id ? 'Copied' : 'Copy link'}}</button>
       </div>
-      <a class="link screen" [href]="images[t.id]" [download]="'table-'+t.number+'.png'">Download PNG</a>
+      <a class="link screen" [href]="images[table.id]" [download]="'table-'+table.number+'.png'">Download PNG</a>
     </ng-container>
   </section>
 </div>
