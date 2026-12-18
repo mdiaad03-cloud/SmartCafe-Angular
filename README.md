@@ -16,13 +16,12 @@
 
 **A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
 
-**Live Storefront (React Edition):** https://smartcafe-web.onrender.com • **Live API:** https://smartcafe-api.onrender.com • **Figma Design:** [UI Design & Screens](https://www.figma.com/design/pEhsDcM5fHys0hvNjjAW2z)
+**Live Storefront:** https://smartcafe-web.onrender.com • **Live API:** https://smartcafe-api.onrender.com • **Figma Design:** [UI Design & Screens](https://www.figma.com/design/pEhsDcM5fHys0hvNjjAW2z)
 
-This is a port of the original [React edition](https://github.com/mdiaad03-cloud/SmartCafe) to **Angular 14** (NgModules, services, `HttpClient`, an HTTP interceptor), paired with a simplified Spring Boot backend.
+Built with **Angular 14** (NgModules, services, `HttpClient`, an HTTP interceptor) and a **Spring Boot 4.2** REST backend with stateless JWT security and SQL Server.
 
 [Architecture](#-system-architecture) •
 [Order Flow](#-qr-to-order-flow) •
-[Changes vs. React](#-what-changed-vs-the-react-edition) •
 [Frontend Structure](#-frontend-structure) •
 [API Reference](#-rest-api-reference) •
 [Security](#-security-jwt) •
@@ -95,22 +94,6 @@ sequenceDiagram
     Admin->>API: PUT /api/orders/{orderId}/status?status=...
     API-->>App: Updated status shown to the guest
 ```
-
----
-
-## 🆚 What Changed vs. the React Edition
-
-| Area | React edition ([SmartCafe](https://github.com/mdiaad03-cloud/SmartCafe)) | Angular edition (this repo) |
-| :--- | :--- | :--- |
-| **Frontend** | React 19 + Vite 8 + Tailwind v4 + Axios | Angular 14 NgModules + `HttpClient` + `async/await` (`firstValueFrom`) + plain CSS |
-| **Frontend structure** | `pages/` + `components/` | `components/` (one folder per component) + `models/` + `service/` + `interceptors/` |
-| **Table bookings** | Full booking flow + dashboard list | Removed (frontend & backend) for simplicity |
-| **Payments** | Mock payment page | Removed (frontend & backend) |
-| **Security config** | Admin seeder, CORS config, global exception handler | Only `SecurityConfig` + `JwtAuthFilter` |
-| **Admin login** | Email + password | Username + password |
-| **Arabic text** | `VARCHAR` columns | `NVARCHAR` migration script `smartcafe/sql/arabic-names.sql` for names/notes |
-| **Table selection** | QR scan | QR scan (camera/upload via jsQR) **or** pick a table number + copy link |
-| **Tests** | 26 Maven + 39 Vitest | 19 Maven (H2) + 5 Karma/Jasmine |
 
 ---
 
