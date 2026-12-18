@@ -123,12 +123,7 @@ export class MenuComponent implements OnInit, OnDestroy {
     const session=this.cart.session;
     if (!session) return;
 
-    let active=null;
-    try {
-      active=await this.api.getSession(session.tableId);
-    } catch (err:any){
-      if (err.status!==404) throw err;
-    }
+    const active=await this.api.getSession(session.tableId);
 
     if (!active || active.id!==session.sessionId || active.status!=='ACTIVE'){
       this.cart.setSession(null);

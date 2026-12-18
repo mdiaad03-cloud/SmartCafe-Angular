@@ -49,9 +49,9 @@ public class TableSessionServiceImpTest {
         verify(tableSessionRepository, never()).save(any());
     }
     @Test
-    void getActiveSession_throws_whenNotFound(){
+    void getActiveSession_returnsNull_whenNotFound(){
         when(tableSessionRepository.findByCafeTableIdAndStatus(1, "ACTIVE")).thenReturn(Optional.empty());
-        assertThrows(RuntimeException.class, ()->tableSessionService.getActiveSession(1));
+        assertNull(tableSessionService.getActiveSession(1));
     }
     @Test
     void endSession_setsEndedAndTableAvailable(){

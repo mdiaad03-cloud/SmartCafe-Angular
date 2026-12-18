@@ -37,7 +37,7 @@ export class ApiService {
   }
 
   getSession(tableId:number){
-    return firstValueFrom(this.http.get<{id:number, status:string}>('/api/session/active/'+tableId));
+    return firstValueFrom(this.http.get<{id:number, status:string}|null>('/api/session/active/'+tableId));
   }
 
   endSession(tableId:number){

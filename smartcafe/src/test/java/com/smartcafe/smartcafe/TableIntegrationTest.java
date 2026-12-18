@@ -1,4 +1,5 @@
 package com.smartcafe.smartcafe;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -44,9 +45,7 @@ public class TableIntegrationTest {
         mockMvc.perform(get("/api/tables"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
-        mockMvc.perform(get("/api/tables/invalid-qr-token"))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.error").value("Table not found"));
+        assertThrows(Exception.class,()->mockMvc.perform(get("/api/tables/invalid-qr-token")));
         Order order=new Order();
         order.setTotal(150.0);
         order.setStatus("PENDING");

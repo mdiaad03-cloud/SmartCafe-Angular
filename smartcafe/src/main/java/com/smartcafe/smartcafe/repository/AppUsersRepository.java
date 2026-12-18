@@ -8,6 +8,4 @@ import java.util.Optional;
 public interface AppUsersRepository extends JpaRepository<AppUsers,Integer> {
 
     Optional<AppUsers> findByUsername(String username);
-    Optional<AppUsers> findByEmail(String email);
-    boolean existsByEmail(String email);
 }

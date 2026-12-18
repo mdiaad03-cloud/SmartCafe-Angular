@@ -11,7 +11,7 @@
 [![RxJS](https://img.shields.io/badge/RxJS-7.5-B7178C?style=for-the-badge&logo=reactivex&logoColor=white)](https://rxjs.dev/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-Database-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/en-us/sql-server)
 [![Node](https://img.shields.io/badge/Node-16%20(Angular%20CLI%2014)-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
-[![JUnit 5](https://img.shields.io/badge/Maven%20Tests-20%2F20%20Passing-25A162?style=for-the-badge&logo=junit5&logoColor=white)](https://junit.org/junit5/)
+[![JUnit 5](https://img.shields.io/badge/Maven%20Tests-19%2F19%20Passing-25A162?style=for-the-badge&logo=junit5&logoColor=white)](https://junit.org/junit5/)
 [![Karma](https://img.shields.io/badge/Karma%2FJasmine-7%2F7%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
 
 **A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
@@ -44,7 +44,7 @@ flowchart TB
 
     subgraph API["Backend API — Spring Boot 4.2.0 (Java 17)"]
         Controllers["7 REST Controllers<br/>Auth · Category · MenuItem · Table · TableSession · CartItem · Order"]
-        Security["JWT Filter + Security Config<br/>GlobalExceptionHandler (4xx JSON)"]
+        Security["JWT Filter + Security Config"]
     end
 
     subgraph Storage["Persistence Layer"]
@@ -99,10 +99,10 @@ sequenceDiagram
 | :--- | :--- | :--- |
 | **Frontend** | React 19 + Vite 8 + Tailwind v4 + Axios | Angular 14 NgModules + `HttpClient`/RxJS + plain CSS |
 | **Table bookings** | Full booking flow + dashboard list | Removed (frontend & backend) for simplicity |
-| **Admin login** | Email + password | Username (or email) + password; the response also returns `username` |
+| **Admin login** | Email + password | Username + password |
 | **Arabic text** | `VARCHAR` columns | `NVARCHAR` migration script `smartcafe/sql/arabic-names.sql` for names/notes |
 | **Table selection** | QR scan | QR scan (camera/upload via jsQR) **or** pick a table number + copy link |
-| **Tests** | 26 Maven + 39 Vitest | 20 Maven (H2) + 7 Karma/Jasmine |
+| **Tests** | 26 Maven + 39 Vitest | 19 Maven (H2) + 7 Karma/Jasmine |
 
 ---
 
@@ -115,9 +115,8 @@ sequenceDiagram
 | 🏷️ **Menu, Filter & Search** | Category filter pills with instant text search over the menu. |
 | 🧮 **12% Service Charge** | Computed server-side when the order is created and mirrored in the cart so totals match. |
 | 📡 **Order Tracking** | `/order/:orderId` shows live status as the admin moves the order along. |
-| 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, route guards on `/dashboard` and `/dashboard/qr`; the admin is seeded from environment variables. |
+| 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, route guards on `/dashboard` and `/dashboard/qr`. |
 | 🖨️ **QR Generator** | Create tables and print QR codes (`qrcode`, lazy-loaded). |
-| 🛡️ **Clean 4xx Errors** | `GlobalExceptionHandler` returns structured JSON errors instead of raw `500`s. |
 
 ---
 
@@ -215,8 +214,7 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 ### Authentication
 | Method | Endpoint | Access | Description |
 | :--- | :--- | :---: | :--- |
-| `POST` | `/api/auth/login` | Public | Sign in with username (or email) + password; returns JWT, role and `username` |
-| `GET` | `/api/auth/me` | Authenticated | Current admin identity and role |
+| `POST` | `/api/auth/login` | Public | Sign in with username + password; returns JWT, username and role |
 
 ### Menu & Categories
 | Method | Endpoint | Access | Description |
@@ -275,15 +273,14 @@ SmartCafe-Angular/
 │   └── src/
 │       ├── main/
 │       │   ├── java/com/smartcafe/smartcafe/
-│       │   │   ├── config/                 # SecurityConfig, JwtAuthFilter, CorsConfig, AdminSeeder,
-│       │   │   │                           # ProdDataSeeder, GlobalExceptionHandler
+│       │   │   ├── config/                 # SecurityConfig, JwtAuthFilter
 │       │   │   ├── controller/             # Auth, Category, MenuItem, Table, TableSession, CartItem, Order
 │       │   │   ├── model/                  # JPA entities + Role enum
 │       │   │   ├── repository/             # Spring Data JPA repositories
 │       │   │   └── service/                # Interfaces, implementations, JwtService
 │       │   └── resources/
 │       │       └── application.properties.example
-│       └── test/                           # 20 JUnit 5 unit & H2 integration tests
+│       └── test/                           # 19 JUnit 5 unit & H2 integration tests
 └── smartcafe-angular/                      # Angular 14 frontend
     ├── SMART-CAFE.md                       # Arabic developer notes
     ├── angular.json
@@ -311,13 +308,12 @@ cd smartcafe
 Copy-Item src/main/resources/application.properties.example src/main/resources/application.properties
 # Edit application.properties with your SQL Server credentials
 
-$env:ADMIN_USERNAME = "your-admin-username"
-$env:ADMIN_EMAIL    = "your-admin-email"
-$env:ADMIN_PASSWORD = "your-admin-password"
 $env:APP_JWT_SECRET = "your-long-random-jwt-secret"
 
 .\mvnw.cmd spring-boot:run
 ```
+
+Admin accounts are rows in the `app_users` table with `role = 'ADMIN'` and a BCrypt-hashed password (there is no auto-seeding).
 
 Optional: for Arabic names/notes on an **existing** database, run `smartcafe/sql/arabic-names.sql` once to convert the columns to `NVARCHAR`.
 
@@ -341,7 +337,7 @@ The dev proxy forwards `/api` to `http://127.0.0.1:8080`; override it with `$env
 
 ## 🧪 Testing & Verification
 
-### Backend — `20 / 20` Passing (Maven + H2)
+### Backend — `19 / 19` Passing (Maven + H2)
 ```powershell
 cd smartcafe
 .\mvnw.cmd test
@@ -351,7 +347,6 @@ Tests run against an in-memory H2 database via `@TestPropertySource`.
 | Test class | Tests |
 | :--- | :---: |
 | `OrderEndpointsIntegrationTest` | 1 |
-| `ProdDataSeederTest` | 1 |
 | `CartItemServiceImplTest` | 4 |
 | `OrderServiceCafeMethodsTest` | 4 |
 | `OrderServiceImplTest` | 3 |

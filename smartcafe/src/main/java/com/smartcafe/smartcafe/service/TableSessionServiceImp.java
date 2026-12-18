@@ -29,7 +29,7 @@ public class TableSessionServiceImp implements TableSessionService{
     }
     @Override 
     public  TableSession getActiveSession(Integer tableId){
-        return tableSessionRepository.findByCafeTableIdAndStatus(tableId, "ACTIVE").orElseThrow(()->new RuntimeException("session not found"));
+        return tableSessionRepository.findByCafeTableIdAndStatus(tableId, "ACTIVE").orElse(null);
     }
     @Override 
     public  TableSession endSession(Integer tableId){
