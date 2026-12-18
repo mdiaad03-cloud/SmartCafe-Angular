@@ -8,15 +8,14 @@ import { ApiService } from '../../services/api.service';
   templateUrl: './order.component.html'
 })
 export class OrderComponent implements OnInit, OnDestroy {
+  orderId:number=0;
   order?:Order;
   items:OrderItem[]=[];
   steps=['PENDING', 'PREPARING', 'READY', 'DELIVERED'];
   paymentMethod:string="CASH";
   paying:boolean=false;
   error:string="";
-  paymentError:string="";
   private timer:number=0;
-  private orderId:number=0;
 
   constructor(
     private api:ApiService,
@@ -33,45 +32,47 @@ export class OrderComponent implements OnInit, OnDestroy {
     clearInterval(this.timer);
   }
 
-  get subtotal(){
-    let total=0;
-    for (const item of this.items){
-      total+=item.quantity*item.unitPrice;
-    }
-    return total;
-  }
-
-  isDone(step:string, status:string){
-    return this.steps.indexOf(step)<=this.steps.indexOf(status);
-  }
-
   async loadOrder(){
     try {
       const orders=await this.api.getOrders();
       const order=orders.find(order=>order.id===this.orderId);
       if (!order){
-        this.error='Order not found.';
+        this.error="Order not found.";
         return;
       }
       this.items=await this.api.getOrderItems(this.orderId);
       this.order=order;
       this.error="";
-      if (order.status==='READY' || order.status==='DELIVERED') clearInterval(this.timer);
+
+      // لما الطلب يجهز مش محتاجين نحدّث تاني
+      if (order.status==="READY" || order.status==="DELIVERED") clearInterval(this.timer);
     } catch {
-      this.error='Could not update this order. Retrying…';
+      this.error="Could not update this order. Retrying…";
     }
   }
 
-  async pay(){
-    if (!this.order || this.paying || this.order.paymentStatus==='PAID') return;
-    this.paying=true;
-    this.paymentError="";
-    try {
-      this.order=await this.api.pay(this.order.id, this.paymentMethod);
-    } catch {
-      this.paymentError='Payment not confirmed. Check the order status.';
-    } finally {
-      this.paying=false;
+  // الخطوة بتتلوّن لو الطلب وصلها أو عدّاها
+  isDone(step:string){
+    return this.steps.indexOf(step)<=this.steps.indexOf(this.order!.status);
+  }
+
+  get service(){
+    let subtotal=0;
+    for (const item of this.items){
+      subtotal+=item.quantity*item.unitPrice;
     }
+    return this.order!.total-subtotal;
+  }
+
+  async pay(){
+    if (this.paying) return;
+    this.paying=true;
+    this.error="";
+    try {
+      this.order=await this.api.pay(this.orderId, this.paymentMethod);
+    } catch {
+      this.error="Payment not confirmed. Check the order status.";
+    }
+    this.paying=false;
   }
 }

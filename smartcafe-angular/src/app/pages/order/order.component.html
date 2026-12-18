@@ -1,29 +1,35 @@
 <section class="panel narrow">
   <p *ngIf="error" role="alert" class="error">{{error}}</p>
   <p *ngIf="!error && !order">Checking your order…</p>
+
   <ng-container *ngIf="order">
-    <span class="eyebrow">Table {{order.tableSession.cafeTable.number || order.tableSession.cafeTable.id}}</span>
+    <span class="eyebrow">Table {{order.tableSession.cafeTable.number}}</span>
     <h1>Order #{{order.id}}</h1>
+
     <div class="steps" role="status">
-      <span *ngFor="let step of steps" [class.done]="isDone(step,order.status)">{{step | titlecase}}</span>
+      <span *ngFor="let step of steps" [class.done]="isDone(step)">{{step | titlecase}}</span>
     </div>
+
     <div class="row between line" *ngFor="let item of items">
       <b>{{item.quantity}} × {{item.menuItem.name}}</b>
       <span>{{item.quantity*item.unitPrice | number}} EGP</span>
     </div>
-    <p class="row between">Service (12%) <span>{{order.total-subtotal | number}} EGP</span></p>
+    <p class="row between">Service (12%) <span>{{service | number}} EGP</span></p>
     <h2 class="row between line">Total <span>{{order.total | number}} EGP</span></h2>
-    <div class="notice" *ngIf="order.paymentStatus==='PAID'; else payment">Mock payment recorded · {{order.paymentMethod}}</div>
-    <ng-template #payment>
+
+    <div class="notice" *ngIf="order.paymentStatus==='PAID'">Mock payment recorded · {{order.paymentMethod}}</div>
+    <ng-container *ngIf="order.paymentStatus!=='PAID'">
       <p>Demo payment only. No money will be charged.</p>
-      <label>Payment method<select [(ngModel)]="paymentMethod" [disabled]="paying">
-        <option value="CASH">Cash at the bar</option>
-        <option value="CARD">Card</option>
-        <option value="WALLET">Mobile wallet</option>
-      </select></label>
+      <label>Payment method
+        <select [(ngModel)]="paymentMethod" [disabled]="paying">
+          <option value="CASH">Cash at the bar</option>
+          <option value="CARD">Card</option>
+          <option value="WALLET">Mobile wallet</option>
+        </select>
+      </label>
       <button class="wide accent" [disabled]="paying" (click)="pay()">Confirm mock payment</button>
-      <p *ngIf="paymentError" class="error">{{paymentError}}</p>
-    </ng-template>
+    </ng-container>
   </ng-container>
+
   <a class="link" routerLink="/">← Back to menu</a>
 </section>
