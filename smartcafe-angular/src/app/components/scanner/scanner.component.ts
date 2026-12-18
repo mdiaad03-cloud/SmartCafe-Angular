@@ -1,7 +1,7 @@
-import { OnInit, Component, ElementRef, OnDestroy, ViewChild } from '@angular/core';
+import { Component, ElementRef, OnDestroy, OnInit, ViewChild } from '@angular/core';
+import { Router } from '@angular/router';
 import { Table } from '../../drink';
 import { ApiService } from '../../services/api.service';
-import { Router } from '@angular/router';
 import { CartService } from '../../services/cart.service';
 
 @Component({
@@ -10,55 +10,37 @@ import { CartService } from '../../services/cart.service';
 })
 export class ScannerComponent implements OnInit, OnDestroy {
   @ViewChild('video') video!:ElementRef<HTMLVideoElement>;
-  text:string="";
-  error:string="";
   tables:Table[]=[];
   selectedTable?:Table;
-  loading:boolean=true;
-  scanning:boolean=false;
+  text:string="";
+  error:string="";
   copied:boolean=false;
-  tableError:string="";
+  scanning:boolean=false;
   private camera?:MediaStream;
   private timer:number=0;
 
   constructor(
     public cart:CartService,
-    private router:Router,
-    private api:ApiService
+    private api:ApiService,
+    private router:Router
   ){}
 
   async ngOnInit(){
     try {
       this.tables=await this.api.getTables();
       this.tables.sort((a, b)=>a.number-b.number);
-      this.selectedTable=this.tables.find(table=>table.id===this.cart.session?.tableId);
-      if (!this.tables.length) this.tableError='No tables available.';
     } catch {
-      this.tableError='Could not load tables. You can still scan a code.';
-    } finally {
-      this.loading=false;
+      this.error="Could not load tables. You can still scan a code.";
     }
+  }
+
+  ngOnDestroy(){
+    this.stopCamera();
   }
 
   get link(){
-    if (!this.selectedTable) return '';
-    return location.origin+'/table/'+encodeURIComponent(this.selectedTable.qrToken);
-  }
-
-  async copyLink(){
-    try {
-      await navigator.clipboard.writeText(this.link);
-      this.copied=true;
-    } catch {
-      this.text=this.link;
-      this.error='Copy the link from the field below.';
-    }
-  }
-
-  selectTable(table:Table){
-    this.selectedTable=table;
-    this.copied=false;
-    this.error="";
+    if (!this.selectedTable) return "";
+    return location.origin+"/table/"+this.selectedTable.qrToken;
   }
 
   tableStatus(table:Table){
@@ -67,67 +49,63 @@ export class ScannerComponent implements OnInit, OnDestroy {
     return "Available";
   }
 
-  toggleCamera(){
-    if (this.scanning) this.stop();
-    else this.scan();
+  selectTable(table:Table){
+    this.selectedTable=table;
+    this.copied=false;
   }
 
-  async scan(){
-    this.scanning=true;
-    this.error="";
+  async copyLink(){
     try {
-      const video=this.video.nativeElement;
-      const camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
-      this.camera=camera;
-      if (!this.scanning) return this.stop();
-      video.srcObject=camera;
-      await video.play();
-      await this.readCode(video);
+      await navigator.clipboard.writeText(this.link);
+      this.copied=true;
     } catch {
-      this.stop();
-      this.error='Camera unavailable. Enter the table link or code below.';
+      this.error="Could not copy. Copy the link above.";
     }
   }
 
-  async readCode(video:HTMLVideoElement){
-    const scan=(await import('jsqr')).default;
-    if (!this.scanning) return;
-
-    const canvas=document.createElement('canvas');
-    const ctx=canvas.getContext('2d')!;
-    canvas.width=560;
-    canvas.height=Math.round(video.videoHeight*560/video.videoWidth);
-    this.timer=window.setInterval(()=>{
-      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-      const image=ctx.getImageData(0, 0, canvas.width, canvas.height);
-      const result=scan(image.data, image.width, image.height);
-      if (result) this.join(result.data);
-    }, 300);
-  }
-
-  async join(text:string){
-    // Accept a table code, a /table/ path or a full link.
-    const token=text.trim().match(/^(?:(?:https?:\/\/[^/]+)?\/table\/)?([a-zA-Z0-9_-]+)\/?(?:[?#].*)?$/)?.[1];
+  // بياخد كود الترابيزة أو اللينك كله، وبياخد آخر جزء بعد /
+  join(text:string){
+    const token=text.trim().split("/").pop();
     if (!token){
-      this.error='Enter a valid table code or link.';
+      this.error="Enter a valid table code or link.";
       return;
     }
-    this.stop();
-    this.cart.showCart=false;
+    this.stopCamera();
     this.cart.showScanner=false;
-    if (this.router.url==='/table/'+token && !this.cart.session){
-      await this.router.navigateByUrl('/', {skipLocationChange:true});
-    }
-    this.router.navigate(['/table', token]);
+    this.cart.showCart=false;
+    this.router.navigate(["/table", token]);
   }
 
-  stop(){
+  async startCamera(){
+    this.error="";
+    try {
+      this.camera=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment"}});
+      this.scanning=true;
+      const video=this.video.nativeElement;
+      video.srcObject=this.camera;
+      await video.play();
+      const readQr=(await import("jsqr")).default;
+      const canvas=document.createElement("canvas");
+      const context=canvas.getContext("2d")!;
+
+      // كل 300ms بناخد صورة من الكاميرا وندوّر فيها على QR
+      this.timer=window.setInterval(()=>{
+        canvas.width=video.videoWidth;
+        canvas.height=video.videoHeight;
+        context.drawImage(video, 0, 0);
+        const image=context.getImageData(0, 0, canvas.width, canvas.height);
+        const code=readQr(image.data, image.width, image.height);
+        if (code) this.join(code.data);
+      }, 300);
+    } catch {
+      this.stopCamera();
+      this.error="Camera unavailable. Enter the table link or code below.";
+    }
+  }
+
+  stopCamera(){
     this.scanning=false;
     clearInterval(this.timer);
     this.camera?.getTracks().forEach(track=>track.stop());
-  }
-
-  ngOnDestroy(){
-    this.stop();
   }
 }
