@@ -72,8 +72,4 @@ export class ApiService {
   changeStatus(orderId:number, status:string){
     return firstValueFrom(this.http.put<Order>('/api/orders/'+orderId+'/status', null, {params:{status}}));
   }
-
-  pay(orderId:number, method:string){
-    return firstValueFrom(this.http.post<Order>('/api/orders/'+orderId+'/pay', null, {params:{method}}));
-  }
 }

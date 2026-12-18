@@ -14,7 +14,7 @@
 [![JUnit 5](https://img.shields.io/badge/Maven%20Tests-20%2F20%20Passing-25A162?style=for-the-badge&logo=junit5&logoColor=white)](https://junit.org/junit5/)
 [![Karma](https://img.shields.io/badge/Karma%2FJasmine-7%2F7%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
 
-**A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart, pay (mock) and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
+**A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
 
 This is a port of the original [React edition](https://github.com/mdiaad03-cloud/SmartCafe) to **Angular 14** (NgModules, services, `HttpClient`, router guards), paired with a simplified Spring Boot backend.
 
@@ -85,10 +85,8 @@ sequenceDiagram
 
     Guest->>App: Send order
     App->>API: POST /api/orders/create/{tableId}
-    API-->>App: Order (PENDING, UNPAID, total incl. 12% service)
+    API-->>App: Order (PENDING, total incl. 12% service)
     App->>App: Navigate to /order/{orderId}
-    Guest->>App: Choose payment method (mock)
-    App->>API: POST /api/orders/{orderId}/pay?method=...
     Admin->>API: PUT /api/orders/{orderId}/status?status=...
     API-->>App: Updated status shown to the guest
 ```
@@ -116,7 +114,6 @@ sequenceDiagram
 | 👥 **Shared Table Cart** | Every guest at a table joins the same active `TableSession`; items are grouped by `addedBy` and synced by polling every 3 seconds. |
 | 🏷️ **Menu, Filter & Search** | Category filter pills with instant text search over the menu. |
 | 🧮 **12% Service Charge** | Computed server-side when the order is created and mirrored in the cart so totals match. |
-| 💳 **Mock Payment** | Choose a payment method on the order page; the order flips to `PAID` and stores the method. |
 | 📡 **Order Tracking** | `/order/:orderId` shows live status as the admin moves the order along. |
 | 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, route guards on `/dashboard` and `/dashboard/qr`; the admin is seeded from environment variables. |
 | 🖨️ **QR Generator** | Create tables and print QR codes (`qrcode`, lazy-loaded). |
@@ -130,7 +127,7 @@ sequenceDiagram
 | :--- | :---: | :--- |
 | `/` | — | Menu (browse) |
 | `/table/:qrToken` | — | Table menu + shared cart |
-| `/order/:orderId` | — | Order tracking + mock payment |
+| `/order/:orderId` | — | Order tracking |
 | `/admin/login` | — | Admin login |
 | `/dashboard` | 🔒 | Orders, tables and end-session controls |
 | `/dashboard/qr` | 🔒 | Create tables & print QR codes |
@@ -198,8 +195,6 @@ erDiagram
         double total
         string status
         datetime created_at
-        string payment_status
-        string payment_method
         int session_id FK
     }
     ORDER_ITEM {
@@ -252,7 +247,6 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 | `GET` | `/api/orders` | Public | List all orders |
 | `GET` | `/api/orders/{orderId}/items` | Public | Line items of an order |
 | `PUT` | `/api/orders/{orderId}/status?status` | `ADMIN` | Update the order status |
-| `POST` | `/api/orders/{orderId}/pay?method` | Public | Mark the order paid (mock) |
 
 ---
 
@@ -364,7 +358,7 @@ Tests run against an in-memory H2 database via `@TestPropertySource`.
 | `TableSessionServiceImpTest` | 4 |
 | `SmartcafeApplicationTests` | 1 |
 | `SmartCafeFlowIntegrationTest` | 1 |
-| `TableAndPaymentIntegrationTest` | 1 |
+| `TableIntegrationTest` | 1 |
 
 ### Frontend — `7 / 7` Passing (Karma/Jasmine)
 ```powershell

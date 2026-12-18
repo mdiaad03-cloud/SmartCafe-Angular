@@ -52,8 +52,6 @@ export interface Order {
   createdAt:string;
   status:string;
   total:number;
-  paymentStatus:string;
-  paymentMethod:string;
   tableSession:{cafeTable:Table};
 }
 

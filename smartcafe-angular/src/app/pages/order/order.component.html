@@ -16,19 +16,6 @@
     </div>
     <p class="row between">Service (12%) <span>{{service | number}} EGP</span></p>
     <h2 class="row between line">Total <span>{{order.total | number}} EGP</span></h2>
-
-    <div class="notice" *ngIf="order.paymentStatus==='PAID'">Mock payment recorded · {{order.paymentMethod}}</div>
-    <ng-container *ngIf="order.paymentStatus!=='PAID'">
-      <p>Demo payment only. No money will be charged.</p>
-      <label>Payment method
-        <select [(ngModel)]="paymentMethod" [disabled]="paying">
-          <option value="CASH">Cash at the bar</option>
-          <option value="CARD">Card</option>
-          <option value="WALLET">Mobile wallet</option>
-        </select>
-      </label>
-      <button class="wide accent" [disabled]="paying" (click)="pay()">Confirm mock payment</button>
-    </ng-container>
   </ng-container>
 
   <a class="link" routerLink="/">← Back to menu</a>

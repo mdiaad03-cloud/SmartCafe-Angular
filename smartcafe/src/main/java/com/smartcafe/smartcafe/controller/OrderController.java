@@ -32,8 +32,4 @@ public class OrderController {
     public Order updateOrderStatus(@PathVariable Integer orderId, @RequestParam String status){
         return orderService.updateOrderStatus(orderId, status);
     }
-    @PostMapping("/{orderId}/pay")
-    public Order payOrder(@PathVariable Integer orderId, @RequestParam String method){
-        return orderService.payOrder(orderId, method);
-    }
 }

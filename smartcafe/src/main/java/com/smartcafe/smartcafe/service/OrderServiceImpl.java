@@ -68,11 +68,4 @@ public class OrderServiceImpl implements OrderService{
         order.setStatus(status);
         return orderRepository.save(order);
     }
-    @Override
-    public Order payOrder(Integer orderId, String method){
-        Order order=orderRepository.findById(orderId).orElseThrow(()->new RuntimeException("order not found"));
-        order.setPaymentStatus("PAID");
-        order.setPaymentMethod(method);
-        return orderRepository.save(order);
-    }
 }

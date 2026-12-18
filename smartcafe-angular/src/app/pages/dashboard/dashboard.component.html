@@ -24,7 +24,7 @@
         <h3>#{{order.id}} · Table {{order.tableSession.cafeTable.number}}</h3>
         <span class="tag">{{order.status}}</span>
       </div>
-      <p>{{order.createdAt | date:'short'}} · {{order.total | number}} EGP · {{order.paymentStatus || 'UNPAID'}}</p>
+      <p>{{order.createdAt | date:'short'}} · {{order.total | number}} EGP</p>
       <p *ngFor="let item of orderItems[order.id]">{{item.quantity}} × {{item.menuItem.name}}</p>
       <div class="row between">
         <button class="link" (click)="showItems(order)">{{orderItems[order.id] ? 'Hide items' : 'View items'}}</button>

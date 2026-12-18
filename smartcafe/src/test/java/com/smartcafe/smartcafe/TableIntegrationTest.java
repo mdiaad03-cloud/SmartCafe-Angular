@@ -16,13 +16,13 @@ import com.smartcafe.smartcafe.repository.CafeTableRepository;
 import com.smartcafe.smartcafe.repository.OrderRepository;
 @SpringBootTest
 @TestPropertySource(properties={
-    "spring.datasource.url=jdbc:h2:mem:tablepaytestdb;DB_CLOSE_DELAY=-1",
+    "spring.datasource.url=jdbc:h2:mem:tabletestdb;DB_CLOSE_DELAY=-1",
     "spring.datasource.driver-class-name=org.h2.Driver",
     "spring.datasource.username=sa",
     "spring.datasource.password=",
     "spring.jpa.hibernate.ddl-auto=create-drop"
 })
-public class TableAndPaymentIntegrationTest {
+public class TableIntegrationTest {
     @Autowired
     private WebApplicationContext webApplicationContext;
     @Autowired
@@ -35,7 +35,7 @@ public class TableAndPaymentIntegrationTest {
         mockMvc=MockMvcBuilders.webAppContextSetup(webApplicationContext).build();
     }
     @Test
-    void tablesAndMockPayment() throws Exception{
+    void tablesAndOrders() throws Exception{
         CafeTable table=new CafeTable();
         table.setNumber(4);
         table.setSeats(4);
@@ -51,10 +51,8 @@ public class TableAndPaymentIntegrationTest {
         order.setTotal(150.0);
         order.setStatus("PENDING");
         order=orderRepository.save(order);
-        mockMvc.perform(post("/api/orders/"+order.getId()+"/pay")
-                .param("method", "InstaPay"))
+        mockMvc.perform(get("/api/orders"))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.paymentStatus").value("PAID"))
-            .andExpect(jsonPath("$.paymentMethod").value("InstaPay"));
+            .andExpect(jsonPath("$", hasSize(greaterThanOrEqualTo(1))));
     }
 }

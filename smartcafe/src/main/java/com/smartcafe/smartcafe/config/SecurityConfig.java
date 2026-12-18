@@ -45,7 +45,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST,"/api/cart/add/*/*").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/cart/*").permitAll()
                         .requestMatchers(HttpMethod.DELETE,"/api/cart/remove/*").permitAll()
-                        .requestMatchers(HttpMethod.POST,"/api/orders/create/*","/api/orders/*/pay").permitAll()
+                        .requestMatchers(HttpMethod.POST,"/api/orders/create/*").permitAll()
                         .requestMatchers(HttpMethod.GET,"/api/orders","/api/orders/**").permitAll()
                         .requestMatchers(HttpMethod.POST,"/api/category/addCategory","/api/item/addnewItem","/api/tables/addTable").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PUT,"/api/orders/*/status","/api/session/end/*").hasRole("ADMIN")

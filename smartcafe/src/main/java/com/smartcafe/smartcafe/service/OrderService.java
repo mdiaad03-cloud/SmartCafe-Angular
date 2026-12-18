@@ -7,5 +7,4 @@ public interface OrderService {
     List<Order> getAllOrders();
     List<OrderItem> getOrderItems(Integer orderId);
     Order updateOrderStatus(Integer orderId, String status);
-    Order payOrder(Integer orderId, String method);
 }

@@ -12,8 +12,6 @@ export class OrderComponent implements OnInit, OnDestroy {
   order?:Order;
   items:OrderItem[]=[];
   steps=['PENDING', 'PREPARING', 'READY', 'DELIVERED'];
-  paymentMethod:string="CASH";
-  paying:boolean=false;
   error:string="";
   private timer:number=0;
 
@@ -62,17 +60,5 @@ export class OrderComponent implements OnInit, OnDestroy {
       subtotal+=item.quantity*item.unitPrice;
     }
     return this.order!.total-subtotal;
-  }
-
-  async pay(){
-    if (this.paying) return;
-    this.paying=true;
-    this.error="";
-    try {
-      this.order=await this.api.pay(this.orderId, this.paymentMethod);
-    } catch {
-      this.error="Payment not confirmed. Check the order status.";
-    }
-    this.paying=false;
   }
 }
