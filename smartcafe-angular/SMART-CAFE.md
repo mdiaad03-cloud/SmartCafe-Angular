@@ -17,19 +17,21 @@ npm start
 ## تجربة الطلب
 
 - من Scan QR اختار رقم الترابيزة واضغط Join table، أو انسخ الرابط من Copy link. الكاميرا بتشتغل لما تختار Scan with camera.
-- افتح /dashboard بحساب إدارة موجود في الباك إند، وبعدها /dashboard/qr لإنشاء الترابيزات وطباعة الأكواد. استخدم عنوان HTTPS اللي الموبايل يقدر يفتحه.
+- افتح /dashboard بحساب أدمن لازم يكون موجود في جدول `app_users` (role ADMIN وباسورد BCrypt)، مفيش seeding تلقائي، وبعدها /dashboard/qr لإنشاء الترابيزات وطباعة الأكواد. استخدم عنوان HTTPS اللي الموبايل يقدر يفتحه.
 - افتح نفس /table/{qrToken} من متصفحين، وضيف مشروب باسم مختلف من كل واحد. السلة بتتحدث كل ٣ ثواني.
-- أرسل الطلب وتابع /order/{orderId}. الدفع تجريبي ويسجل الحالة فقط. إجمالي الطلب من السيرفر شامل الخدمة.
+- أرسل الطلب وتابع /order/{orderId}. إجمالي الطلب من السيرفر شامل الخدمة.
 - غيّر الحالة من لوحة الإدارة وراجع التحديث في صفحة العميل.
-- لما السيرفر يفصل، الصفحة الرئيسية بتعرض منيو معاينة وسلة محلية بحد ١٠ منتجات. طلبات المعاينة مش بتتبعت للسيرفر.
+- لو السيرفر واقف هتظهر رسالة خطأ بسيطة فيها زرار Retry.
 
 ## الكود
 
-- src/app/pages فيه الشاشات وكل شاشة ليها ملف TypeScript وHTML.
-- src/app/components فيه الأجزاء المشتركة زي الكارت والـ Navbar.
-- src/app/services/api.service.ts فيه مسارات Spring Boot.
-- src/app/services/cart.service.ts فيه بيانات السلة وحساب الكميات والخدمة.
-- src/app/services/auth.service.ts فيه تسجيل الدخول وحماية صفحات الإدارة.
+- `src/app/components` فيه كل الكومبوننتس، كل واحد في فولدر لوحده: navbar وscanner وproduct-card وmenu وorder وlogin وdashboard وqr.
+- `src/app/models` فيه شكل الداتا، كل interface في ملف `*.model.ts`.
+- `src/app/service/cafe.service.ts` فيه كل طلبات الـ API، وبيرجّع Promises بنستخدمها بـ `async/await`.
+- `src/app/service/cart.service.ts` فيه بيانات الترابيزة والسلة وحساب الخدمة.
+- `src/app/service/auth.service.ts` فيه تسجيل الدخول وحفظ الـ token.
+- `src/app/interceptors/auth.interceptor.ts` بيضيف الـ token لطلبات `/api`.
+- صفحات الأدمن (dashboard وqr) بتتأكد إنك أدمن في `ngOnInit` وبترجّعك لـ `/admin/login` لو لأ.
 
 ## الاختبار والبناء
 
