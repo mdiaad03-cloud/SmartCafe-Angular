@@ -21,9 +21,12 @@ This is a port of the original [React edition](https://github.com/mdiaad03-cloud
 [Architecture](#-system-architecture) •
 [Order Flow](#-qr-to-order-flow) •
 [Changes vs. React](#-what-changed-vs-the-react-edition) •
+[Frontend Structure](#-frontend-structure) •
 [API Reference](#-rest-api-reference) •
+[Security](#-security-jwt) •
 [Quick Start](#-quick-start) •
-[Testing](#-testing--verification)
+[Testing](#-testing--verification) •
+[Recent Changes](#-recent-changes)
 
 </div>
 
@@ -97,8 +100,11 @@ sequenceDiagram
 
 | Area | React edition ([SmartCafe](https://github.com/mdiaad03-cloud/SmartCafe)) | Angular edition (this repo) |
 | :--- | :--- | :--- |
-| **Frontend** | React 19 + Vite 8 + Tailwind v4 + Axios | Angular 14 NgModules + `HttpClient`/RxJS + plain CSS |
+| **Frontend** | React 19 + Vite 8 + Tailwind v4 + Axios | Angular 14 NgModules + `HttpClient` + `async/await` (`firstValueFrom`) + plain CSS |
+| **Frontend structure** | `pages/` + `components/` | `components/` (one folder per component) + `models/` + `service/` + `interceptors/` |
 | **Table bookings** | Full booking flow + dashboard list | Removed (frontend & backend) for simplicity |
+| **Payments** | Mock payment page | Removed (frontend & backend) |
+| **Security config** | Admin seeder, CORS config, global exception handler | Only `SecurityConfig` + `JwtAuthFilter` |
 | **Admin login** | Email + password | Username + password |
 | **Arabic text** | `VARCHAR` columns | `NVARCHAR` migration script `smartcafe/sql/arabic-names.sql` for names/notes |
 | **Table selection** | QR scan | QR scan (camera/upload via jsQR) **or** pick a table number + copy link |
@@ -131,6 +137,73 @@ sequenceDiagram
 | `/dashboard` | 🔒 | Orders, tables and end-session controls |
 | `/dashboard/qr` | 🔒 | Create tables & print QR codes |
 | `**` | — | Redirects to the menu |
+
+---
+
+## 🧩 Frontend Structure
+
+Every component lives in `src/app/components/<name>/` (`.ts`, `.html`, `.css`). Data shapes live in `models/` (one interface per `*.model.ts`), all HTTP calls in `service/cafe.service.ts`, shared cart/table state in `service/cart.service.ts` and login state in `service/auth.service.ts`. `interceptors/auth.interceptor.ts` adds `Authorization: Bearer <token>` to every `/api/` request once an admin is signed in.
+
+| Component | Selector | Role |
+| :--- | :--- | :--- |
+| `navbar` | `app-navbar` | Top navigation bar |
+| `scanner` | `app-scanner` | QR scanner (camera / image upload via jsQR) |
+| `product-card` | `app-product-card` | Reusable drink card |
+| `menu` | `app-menu` | Menu, filters, search and the shared table cart |
+| `order` | `app-order` | Order tracking |
+| `login` | `app-login` | Admin login |
+| `dashboard` | `app-dashboard` | Admin orders, tables and end-session controls |
+| `qr` | `app-qr` | Table creation and printable QR codes |
+
+### Reusable component
+
+`product-card` receives the drink and a disabled flag, and tells its parent when the guest taps "+":
+
+```ts
+// components/product-card/product-card.component.ts
+@Input() drink!: MenuItem;
+@Input() disabled: boolean = false;
+@Output() add = new EventEmitter<MenuItem>();
+```
+
+```html
+<!-- components/menu/menu.component.html -->
+<app-product-card *ngFor="let drink of filteredDrinks" [drink]="drink" [disabled]="busy" (add)="addToCart($event)"></app-product-card>
+```
+
+### Calling the API
+
+Every service method returns a Promise (`firstValueFrom` turns the `HttpClient` Observable into one):
+
+```ts
+// service/cafe.service.ts
+getTable(qrToken: string) {
+  return firstValueFrom(this.http.get<CafeTable>(this.url + '/tables/' + encodeURIComponent(qrToken)));
+}
+```
+
+Components simply `await` them:
+
+```ts
+// components/menu/menu.component.ts
+async joinTable(token: string) {
+  let table = await this.cafe.getTable(token);
+  let session = await this.cafe.startSession(table.id);
+  // ...store the session in the cart service
+}
+```
+
+> [!NOTE]
+> The admin pages (`dashboard`, `qr`) have no route guard class. Each checks `this.auth.isAdmin()` in `ngOnInit` and redirects to `/admin/login` when the stored role is not `ADMIN`:
+> ```ts
+> ngOnInit() {
+>   if (!this.auth.isAdmin()) {
+>     this.router.navigateByUrl('/admin/login');
+>     return;
+>   }
+>   ...
+> }
+> ```
 
 ---
 
@@ -232,7 +305,7 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 | `GET` | `/api/tables/{qrToken}` | Public | Resolve a table by its QR token |
 | `POST` | `/api/tables/addTable` | `ADMIN` | Add a table (QR token auto-generated) |
 | `POST` | `/api/session/start/{tableId}` | Public | Start or reuse the active session of a table |
-| `GET` | `/api/session/active/{tableId}` | Public | Get the active session of a table |
+| `GET` | `/api/session/active/{tableId}` | Public | Get the active session of a table (empty body if none) |
 | `PUT` | `/api/session/end/{tableId}` | `ADMIN` | End the active session |
 
 ### Cart & Orders
@@ -248,11 +321,46 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 
 ---
 
+## 🔐 Security (JWT)
+
+The backend `config/` folder contains only two classes: `SecurityConfig` and `JwtAuthFilter`.
+
+- **Admin-only (`ROLE_ADMIN`):** `POST /api/category/addCategory`, `POST /api/item/addnewItem`, `POST /api/tables/addTable`, `PUT /api/orders/*/status`, `PUT /api/session/end/*`.
+- **Everything else is public** (`anyRequest().permitAll()`), so guests need no account.
+- Sessions are stateless, CSRF is disabled, and an unauthenticated call to an admin endpoint returns `401`.
+
+```java
+.requestMatchers(HttpMethod.POST,"/api/category/addCategory","/api/item/addnewItem","/api/tables/addTable").hasRole("ADMIN")
+.requestMatchers(HttpMethod.PUT,"/api/orders/*/status","/api/session/end/*").hasRole("ADMIN")
+.anyRequest().permitAll()
+```
+
+**Flow**
+
+1. `POST /api/auth/login` with `username` + `password` — the password is checked against the BCrypt hash.
+2. The backend returns a JWT (subject = email, claim `role`), the username and the role.
+3. The frontend stores them in `localStorage` (`AuthService`).
+4. `AuthInterceptor` sends `Authorization: Bearer <token>` on every `/api/` request.
+5. `JwtAuthFilter` validates the token and sets the authority `ROLE_<role>` for that request.
+
+### Creating an admin
+
+There is no seeder. Insert a row into `app_users` with a BCrypt-hashed password:
+
+```sql
+INSERT INTO app_users (name, username, email, password, role)
+VALUES ('Admin', 'your-username', 'you@example.com', '<bcrypt-hash>', 'ADMIN');
+```
+
+The `password` value must be a BCrypt hash (e.g. `$2a$10$...`), not plain text.
+
+---
+
 ## ⚙️ Technology Stack
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Angular 14.2 (NgModules, HTTP interceptor), TypeScript 4.7, RxJS 7.5, `HttpClient`, plain CSS |
+| **Frontend** | Angular 14.2 (NgModules, HTTP interceptor), TypeScript 4.7, `HttpClient` with `async/await` via `firstValueFrom` (RxJS 7.5), plain CSS |
 | **QR Tooling** | `jsqr` (decode camera frames / images), `qrcode` (generate QR codes) — both lazy-loaded |
 | **Backend** | Java 17, Spring Boot 4.2.0, Spring Security (stateless JWT, BCrypt), Spring Data JPA, Lombok |
 | **Database** | SQL Server (development), H2 in-memory (tests) |
@@ -322,7 +430,7 @@ $env:APP_JWT_SECRET = "your-long-random-jwt-secret"
 .\mvnw.cmd spring-boot:run
 ```
 
-Admin accounts are rows in the `app_users` table with `role = 'ADMIN'` and a BCrypt-hashed password (there is no auto-seeding).
+Admin accounts are rows in the `app_users` table with `role = 'ADMIN'` and a BCrypt-hashed password (there is no auto-seeding) — see [Creating an admin](#creating-an-admin).
 
 Optional: for Arabic names/notes on an **existing** database, run `smartcafe/sql/arabic-names.sql` once to convert the columns to `NVARCHAR`.
 
@@ -370,7 +478,7 @@ cd smartcafe-angular
 npm test -- --watch=false --browsers=ChromeHeadless
 npm run build
 ```
-The production build has an initial bundle of about 364 kB; `jsqr` and `qrcode` are lazy-loaded.
+The production build has an initial bundle of about 356 kB; `jsqr` and `qrcode` are lazy-loaded.
 
 ---
 
@@ -379,7 +487,22 @@ The production build has an initial bundle of about 364 kB; `jsqr` and `qrcode` 
 - **`@types/node` error with TypeScript 4.7?** `@types/node` is pinned to `16.18.126` in `package.json`; use `npm ci` rather than upgrading it.
 - **Arabic text shows as `???`?** The columns must be `NVARCHAR` — run `smartcafe/sql/arabic-names.sql` once on your existing database.
 - **`401` on the dashboard?** Your admin token is missing or expired — sign in again at `/admin/login`.
+- **`500` for a wrong table link or bad request?** There is no global exception handler — the backend returns Spring's default error; the frontend just shows a simple message.
 - **Camera does not open?** Browsers only allow camera access on HTTPS or `localhost`. Otherwise upload a QR image in the scanner.
+
+---
+
+## 🆕 Recent Changes
+
+Newest first:
+
+- API calls use `async/await` (`firstValueFrom`) instead of `subscribe`.
+- All components are grouped in `components/`, and the drink card is extracted into the reusable `product-card`.
+- Frontend reorganized into `models/`, `service/` and `interceptors/`, keeping the original design.
+- Security reduced to `SecurityConfig` + `JwtAuthFilter` (login by username only, `/api/auth/me` removed).
+- Mock payment removed.
+- Table bookings removed.
+- Username login + Arabic `NVARCHAR` support.
 
 ---
 
