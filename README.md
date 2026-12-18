@@ -399,15 +399,10 @@ The production build has an initial bundle of about 370 kB (about 98 kB transfer
 
 ---
 
-## 👥 Team (DEPI CAI5_SWD2_S6)
+## 👨‍💻 Author
 
-| Member | Role |
-|---|---|
-| Mohamed Diaa ElDin Samy | Backend and deployment |
-| Youssef Khaled Mohamed | Frontend |
-| Ahmed Nasr Mohamed | Frontend |
-| Ahmed Abdallah Ali | Frontend, documentation and presentation |
+**Mohamed Diaa ElDin Samy** — full-stack developer (Spring Boot backend + Angular frontend)
 
-Supervisor: Eng. Ezz Aldin Mohamed
+GitHub: [@mdiaad03-cloud](https://github.com/mdiaad03-cloud)
 
 ---
