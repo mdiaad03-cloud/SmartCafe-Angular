@@ -303,6 +303,10 @@ footer b {
   gap: 25px 18px;
 }
 
+app-product-card {
+  display: contents;
+}
+
 .tools {
   margin: 0 0 22px;
 }

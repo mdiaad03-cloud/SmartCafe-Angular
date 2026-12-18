@@ -7,18 +7,6 @@ import { Category } from '../models/category.model';
 import { MenuItem } from '../models/menu-item.model';
 import { CartItem } from '../models/cart-item.model';
 
-// Photos in assets/drinks that have a different name than the drink
-const photos: Record<string, string> = {
-  'iced caramel macchiato': 'caramel-macchiato',
-  'iced white chocolate mocha': 'iced-spanish-latte',
-  'flat white': 'cappuccino',
-  'latte': 'cappuccino',
-  'mocha': 'mocha-frappuccino',
-  'java chip frappuccino': 'mocha-frappuccino',
-  'strawberry acai refresher': 'strawberry-refresher',
-  'mango dragonfruit refresher': 'karkadeh-berry-cooler'
-};
-
 @Component({
   selector: 'app-menu',
   templateUrl: './menu.component.html',
@@ -145,20 +133,6 @@ export class MenuComponent implements OnInit, OnDestroy {
   get cartTitle(): string {
     if (this.cart.session) return 'Table ' + this.cart.session.tableNumber;
     return 'Table';
-  }
-
-  // Photo of the drink: the image from the server, or a file in assets/drinks
-  photo(drink: MenuItem): string {
-    if (drink.image && /^(https?:\/\/|\/)/.test(drink.image)) return drink.image;
-    let drinkName = drink.name.toLowerCase().trim();
-    let fileName = photos[drinkName] || drinkName.replace(/[^a-z0-9]+/g, '-');
-    return 'assets/drinks/' + fileName + '.jpg';
-  }
-
-  fallback(event: Event) {
-    let image = event.target as HTMLImageElement;
-    if (image.src.endsWith('/default-drink.jpg')) return;
-    image.src = 'assets/drinks/default-drink.jpg';
   }
 
   loadCart(done: () => void = () => {}, failed: () => void = () => {}) {

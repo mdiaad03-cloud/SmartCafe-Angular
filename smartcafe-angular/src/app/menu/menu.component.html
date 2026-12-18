@@ -22,20 +22,7 @@
       <input type="search" placeholder="Search menu…" aria-label="Search menu" [(ngModel)]="cart.searchText">
     </div>
     <div class="products">
-      <article class="product" *ngFor="let drink of filteredDrinks">
-        <div class="picture">
-          <img [src]="photo(drink)" [alt]="drink.name" (error)="fallback($event)">
-          <span class="tag" *ngIf="drink.badge">{{drink.badge}}</span>
-          <button *ngIf="drink.available; else unavailable" [disabled]="busy"
-            [attr.aria-label]="'Add '+drink.name" (click)="addToCart(drink)">+</button>
-          <ng-template #unavailable><b class="tag sold">Out of stock</b></ng-template>
-        </div>
-        <div class="row between">
-          <h3>{{drink.name}}</h3>
-          <strong>{{drink.price}} <small>EGP</small></strong>
-        </div>
-        <small>{{categoryOf(drink)}}</small>
-      </article>
+      <app-product-card *ngFor="let drink of filteredDrinks" [drink]="drink" [disabled]="busy" (add)="addToCart($event)"></app-product-card>
     </div>
     <div class="panel center" *ngIf="!filteredDrinks.length">
       <h2>No drinks found</h2>
