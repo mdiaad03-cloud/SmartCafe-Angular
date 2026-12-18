@@ -1,0 +1,28 @@
+<div class="shade" (keydown.escape)="cart.showScanner=false">
+  <section role="dialog" aria-modal="true" aria-label="Choose a table" class="dialog panel">
+    <div class="row between">
+      <h2>Choose a table</h2>
+      <button type="button" aria-label="Close" class="light" (click)="cart.showScanner=false">×</button>
+    </div>
+    <p class="muted">{{loading ? 'Loading tables…' : tableError || 'Pick the number on your table to join its shared cart.'}}</p>
+    <div class="table-options">
+      <button *ngFor="let t of tables" [class.light]="selected?.id!==t.id" [attr.aria-pressed]="selected?.id===t.id"
+        (click)="selected=t;copied=false;error=''">
+        Table {{t.number}}
+        <span>{{cart.session?.tableId===t.id ? 'Current' : t.status==='OCCUPIED' ? 'In use' : 'Available'}}</span>
+      </button>
+    </div>
+    <a *ngIf="selected" class="table-link" [href]="link">{{link}}</a>
+    <div class="row" *ngIf="selected">
+      <button class="accent" (click)="join(selected.qrToken)">Join table {{selected.number}}</button>
+      <button class="light" (click)="copyLink()">{{copied ? 'Copied' : 'Copy link'}}</button>
+    </div>
+    <button class="light" (click)="scanning ? stop() : scan()">{{scanning ? 'Stop camera' : 'Scan with camera'}}</button>
+    <video #video [hidden]="!scanning" muted playsinline></video>
+    <form class="row join-link" (ngSubmit)="join(text)">
+      <input name="token" [(ngModel)]="text" aria-label="Table link or code" placeholder="Table link or code">
+      <button [disabled]="!text.trim()">Join</button>
+    </form>
+    <p *ngIf="error" class="error" role="alert">{{error}}</p>
+  </section>
+</div>

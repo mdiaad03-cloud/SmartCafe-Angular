@@ -1,0 +1,45 @@
+<div class="row between">
+  <h1>Barista dashboard<span>.</span></h1>
+  <a class="button" routerLink="/dashboard/qr">Tables & QR codes</a>
+</div>
+<p class="muted" *ngIf="!offline">{{loading ? 'Loading…' : 'Updates every 5 seconds'}}</p>
+<p class="error" *ngIf="offline">Connection lost. Retrying…</p>
+<p class="error" *ngIf="error">{{error}}</p>
+<div class="stats">
+  <button *ngFor="let status of ['PENDING','PREPARING','READY']" (click)="filter=status">
+    <strong>{{count(status)}}</strong> {{status | titlecase}}
+  </button>
+</div>
+<div class="split">
+  <section>
+    <h2>Orders</h2>
+    <div class="row chips">
+      <button *ngFor="let s of filters" (click)="filter=s" [class.light]="filter!==s">{{s | titlecase}}</button>
+    </div>
+    <p *ngIf="!loading && !visibleOrders.length">No orders in this view.</p>
+    <article class="panel stack" *ngFor="let o of visibleOrders">
+      <div class="row between">
+        <h3>#{{o.id}} · Table {{o.tableSession.cafeTable.number || o.tableSession.cafeTable.id}}</h3>
+        <span class="tag">{{o.status}}</span>
+      </div>
+      <p>{{o.createdAt | date:'short'}} · {{o.total | number}} EGP · {{o.paymentStatus || 'UNPAID'}}</p>
+      <p *ngFor="let item of items[o.id]">{{item.quantity}} × {{item.menuItem.name}}</p>
+      <div class="row between">
+        <button class="link" (click)="showItems(o.id)">{{items[o.id] ? 'Hide items' : 'View items'}}</button>
+        <button *ngIf="o.status==='PENDING' || o.status==='PREPARING'" [disabled]="busy || offline" (click)="changeStatus(o)">
+          {{o.status==='PENDING' ? 'Start preparing' : 'Mark ready'}}
+        </button>
+      </div>
+    </article>
+  </section>
+  <section class="panel">
+    <h2>Tables</h2>
+    <p *ngIf="!tables.length && !loading">No tables yet.</p>
+    <div class="line row between" *ngFor="let t of tables">
+      <div><h3>Table {{t.number}}</h3>{{t.seats ? t.seats+" seats" : "Seats not set"}} · {{t.status | titlecase}}</div>
+      <button *ngIf="t.status==='OCCUPIED'" [disabled]="busy || offline || tableBusy(t)" class="light" (click)="endSession(t)">
+        {{tableBusy(t) ? 'Order in progress' : 'End session'}}
+      </button>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,8 @@
+<form class="panel narrow" (ngSubmit)="login()" ngNativeValidate>
+  <span class="eyebrow">Staff only</span>
+  <h1>Barista sign in<span>.</span></h1>
+  <label>Username<input type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="64" [(ngModel)]="username" required></label>
+  <label>Password<input type="password" name="password" autocomplete="current-password" [(ngModel)]="password" required></label>
+  <p role="alert" class="error" *ngIf="error">{{error}}</p>
+  <button class="wide" [disabled]="busy">{{busy ? 'Signing in…' : 'Sign in'}}</button>
+</form>

@@ -1,0 +1,8 @@
+<app-navbar></app-navbar>
+<main class="wrap"><router-outlet></router-outlet></main>
+<app-scanner *ngIf="cart.showScanner"></app-scanner>
+<footer class="wrap row">
+  <b>smart<span>cafe</span></b>
+  <a routerLink="/">Menu</a>
+  <a routerLink="/dashboard">Staff sign in</a>
+</footer>
