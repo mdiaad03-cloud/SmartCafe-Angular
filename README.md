@@ -16,6 +16,8 @@
 
 **A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
 
+**Live Storefront (React Edition):** https://smartcafe-web.onrender.com • **Live API:** https://smartcafe-api.onrender.com • **Figma Design:** [UI Design & Screens](https://www.figma.com/design/pEhsDcM5fHys0hvNjjAW2z)
+
 This is a port of the original [React edition](https://github.com/mdiaad03-cloud/SmartCafe) to **Angular 14** (NgModules, services, `HttpClient`, an HTTP interceptor), paired with a simplified Spring Boot backend.
 
 [Architecture](#-system-architecture) •
@@ -296,6 +298,7 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 | `POST` | `/api/category/addCategory` | `ADMIN` | Create a category |
 | `POST` | `/api/item/addnewItem` | `ADMIN` | Create a menu item |
 | `GET` | `/api/item/getAllCategories` | Public | List all menu items (legacy endpoint name) |
+| `GET` | `/api/item/page?lastId=0&page=0&size=6` | Public | Paginated menu items ordered by ID (`Page<MenuItem>`) |
 | `GET` | `/api/item/category/{categoryId}` | Public | Menu items of one category |
 
 ### Tables & Sessions
