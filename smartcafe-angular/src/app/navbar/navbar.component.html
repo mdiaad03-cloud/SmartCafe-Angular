@@ -1,0 +1,18 @@
+<header class="wrap row">
+  <a class="brand row" routerLink="/"><img src="assets/cup.svg" alt=""><b>smart<span>cafe</span></b></a>
+  <nav class="row">
+    <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{exact:true}"
+      [class.active]="isTablePage">Menu</a>
+    <a routerLink="/dashboard" routerLinkActive="active">Dashboard</a>
+  </nav>
+  <div class="row actions">
+    <button class="light" (click)="cart.showScanner=true">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M2 2h6v6H2zM12 2h6v6h-6zM2 12h6v6H2zM12 12h3v3h3m0-4v2m-6 3v2h3"/></svg> Scan QR
+    </button>
+    <button (click)="openCart()">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14l1 12H2zM7 7V5a3 3 0 0 1 6 0v2"/></svg>
+      {{cartName}} ({{cart.count}})
+    </button>
+    <button *ngIf="auth.isAdmin()" class="light" (click)="signOut()">Sign out</button>
+  </div>
+</header>

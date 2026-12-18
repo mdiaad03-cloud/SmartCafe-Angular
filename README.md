@@ -12,11 +12,11 @@
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-Database-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/en-us/sql-server)
 [![Node](https://img.shields.io/badge/Node-16%20(Angular%20CLI%2014)-339933?style=for-the-badge&logo=nodedotjs&logoColor=white)](https://nodejs.org/)
 [![JUnit 5](https://img.shields.io/badge/Maven%20Tests-19%2F19%20Passing-25A162?style=for-the-badge&logo=junit5&logoColor=white)](https://junit.org/junit5/)
-[![Karma](https://img.shields.io/badge/Karma%2FJasmine-7%2F7%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
+[![Karma](https://img.shields.io/badge/Karma%2FJasmine-4%2F4%20Passing-6E9F18?style=for-the-badge&logo=jasmine&logoColor=white)](https://karma-runner.github.io/)
 
 **A full-stack cafe ordering platform where guests scan a table QR code, order together on one shared cart and track the order — while admins manage orders, tables and printable QR codes from a JWT-protected dashboard.**
 
-This is a port of the original [React edition](https://github.com/mdiaad03-cloud/SmartCafe) to **Angular 14** (NgModules, services, `HttpClient`, router guards), paired with a simplified Spring Boot backend.
+This is a port of the original [React edition](https://github.com/mdiaad03-cloud/SmartCafe) to **Angular 14** (NgModules, services, `HttpClient`, an HTTP interceptor), paired with a simplified Spring Boot backend.
 
 [Architecture](#-system-architecture) •
 [Order Flow](#-qr-to-order-flow) •
@@ -102,7 +102,7 @@ sequenceDiagram
 | **Admin login** | Email + password | Username + password |
 | **Arabic text** | `VARCHAR` columns | `NVARCHAR` migration script `smartcafe/sql/arabic-names.sql` for names/notes |
 | **Table selection** | QR scan | QR scan (camera/upload via jsQR) **or** pick a table number + copy link |
-| **Tests** | 26 Maven + 39 Vitest | 19 Maven (H2) + 7 Karma/Jasmine |
+| **Tests** | 26 Maven + 39 Vitest | 19 Maven (H2) + 4 Karma/Jasmine |
 
 ---
 
@@ -115,14 +115,14 @@ sequenceDiagram
 | 🏷️ **Menu, Filter & Search** | Category filter pills with instant text search over the menu. |
 | 🧮 **12% Service Charge** | Computed server-side when the order is created and mirrored in the cart so totals match. |
 | 📡 **Order Tracking** | `/order/:orderId` shows live status as the admin moves the order along. |
-| 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, route guards on `/dashboard` and `/dashboard/qr`. |
+| 🔐 **JWT Admin Dashboard** | Stateless JWT, BCrypt-hashed passwords, admin pages check the stored role; requests carry a Bearer token via an HTTP interceptor. |
 | 🖨️ **QR Generator** | Create tables and print QR codes (`qrcode`, lazy-loaded). |
 
 ---
 
 ## 📱 App Screens
 
-| Route | Guard | Screen |
+| Route | Protected | Screen |
 | :--- | :---: | :--- |
 | `/` | — | Menu (browse) |
 | `/table/:qrToken` | — | Table menu + shared cart |
@@ -130,7 +130,7 @@ sequenceDiagram
 | `/admin/login` | — | Admin login |
 | `/dashboard` | 🔒 | Orders, tables and end-session controls |
 | `/dashboard/qr` | 🔒 | Create tables & print QR codes |
-| `**` | — | Not found |
+| `**` | — | Redirects to the menu |
 
 ---
 
@@ -252,7 +252,7 @@ Base URL: `http://localhost:8080` (in the browser, requests go through the dev p
 
 | Layer | Technologies |
 | :--- | :--- |
-| **Frontend** | Angular 14.2 (NgModules, router guards), TypeScript 4.7, RxJS 7.5, `HttpClient`, plain CSS |
+| **Frontend** | Angular 14.2 (NgModules, HTTP interceptor), TypeScript 4.7, RxJS 7.5, `HttpClient`, plain CSS |
 | **QR Tooling** | `jsqr` (decode camera frames / images), `qrcode` (generate QR codes) — both lazy-loaded |
 | **Backend** | Java 17, Spring Boot 4.2.0, Spring Security (stateless JWT, BCrypt), Spring Data JPA, Lombok |
 | **Database** | SQL Server (development), H2 in-memory (tests) |
@@ -288,9 +288,16 @@ SmartCafe-Angular/
     ├── package.json
     ├── proxy.conf.js                       # /api → backend (BACKEND_URL override)
     └── src/app/
-        ├── components/                     # navbar, product-card, scanner
-        ├── pages/                          # menu, order, login, dashboard, qr, not-found
-        └── services/                       # api, api.interceptor, auth, cart, photos
+        ├── navbar/                         # Top navigation bar
+        ├── scanner/                        # QR scanner (camera / image upload via jsQR)
+        ├── menu/                           # Menu, filters, search and shared table cart
+        ├── order/                          # Order tracking
+        ├── login/                          # Admin login
+        ├── dashboard/                      # Admin orders, tables, end-session controls
+        ├── qr/                             # Table creation and printable QR codes
+        ├── models/                         # 7 *.model.ts interfaces
+        ├── service/                        # cafe.service (all API calls as Observables), auth.service, cart.service (shared cart state)
+        └── interceptors/                   # auth.interceptor.ts (adds the Bearer token)
 ```
 
 ---
@@ -355,7 +362,7 @@ Tests run against an in-memory H2 database via `@TestPropertySource`.
 | `SmartCafeFlowIntegrationTest` | 1 |
 | `TableIntegrationTest` | 1 |
 
-### Frontend — `7 / 7` Passing (Karma/Jasmine)
+### Frontend — `4 / 4` Passing (Karma/Jasmine)
 ```powershell
 cd smartcafe-angular
 npm test -- --watch=false --browsers=ChromeHeadless
